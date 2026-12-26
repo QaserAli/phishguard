@@ -1,0 +1,123 @@
+/* PhishGuard popup.css — v2. Same dark UI as v1, extended for the
+ * three-tier verdict (Safe green / Suspicious yellow / Phishing red),
+ * the offline note and the Settings link. */
+* { box-sizing: border-box; }
+body {
+    width: 390px; margin: 0; background: #0b1220; color: #e8eef9;
+    font-family: "Segoe UI", Arial, sans-serif;
+}
+.app {
+    padding: 21px;
+    background: radial-gradient(ellipse at top right, #172d50 0%, transparent 48%), #0b1220;
+}
+.topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 21px; }
+.brand { display: flex; align-items: center; gap: 11px; }
+.brand-icon {
+    width: 43px; height: 43px; display: grid; place-items: center; color: #65b8ff;
+    background: #142c4d; border: 1px solid #244b79; border-radius: 12px;
+}
+.brand-icon svg { width: 27px; height: 27px; }
+.brand h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.5px; }
+.brand p { margin: 4px 0 0; color: #8295b2; font-size: 9px; font-weight: 700; letter-spacing: 1.1px; }
+.version {
+    padding: 5px 9px; color: #8da6c8; background: #17243a;
+    border: 1px solid #263a57; border-radius: 20px; font-size: 10px;
+}
+.engine-status {
+    display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+    color: #a7bad3; background: #111e31; border: 1px solid #20334d;
+    border-radius: 9px; font-size: 10px; font-weight: 700; letter-spacing: 0.7px;
+}
+.status-dot { width: 7px; height: 7px; background: #37d69a; border-radius: 50%; box-shadow: 0 0 9px #37d69a; }
+.status-label { margin-left: auto; color: #48dba7; }
+.welcome-section { display: flex; gap: 12px; align-items: center; margin-top: 17px; }
+.welcome-icon { color: #65b8ff; font-size: 22px; }
+.welcome-section h2 { margin: 0; font-size: 16px; }
+.welcome-section p { margin: 4px 0 0; color: #8295b2; font-size: 11px; line-height: 1.5; }
+.website-card {
+    margin-top: 17px; padding: 14px; background: #121f32;
+    border: 1px solid #263b57; border-radius: 12px;
+}
+.section-heading {
+    display: flex; align-items: center; gap: 8px; color: #8da5c4;
+    font-size: 9px; font-weight: 700; letter-spacing: 1px;
+}
+.small-icon { color: #55aaff; font-size: 17px; }
+.website-url { margin-top: 12px; color: #e6efff; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.website-footer {
+    display: flex; justify-content: space-between; margin-top: 13px; padding-top: 10px;
+    border-top: 1px solid #24344a; color: #7286a3; font-size: 8px; letter-spacing: 0.7px;
+}
+#protocol { color: #65b8ff; }
+.scan-button {
+    width: 100%; display: flex; justify-content: center; align-items: center; gap: 9px;
+    margin-top: 15px; padding: 14px; color: white;
+    background: linear-gradient(110deg, #176de0, #338df4);
+    border: 1px solid #4a9bff; border-radius: 10px; font-size: 13px; font-weight: 700;
+    cursor: pointer; box-shadow: 0 5px 18px #176de033; transition: 0.2s;
+}
+.scan-button:hover { filter: brightness(1.12); transform: translateY(-1px); }
+.scan-button:disabled { opacity: 0.55; cursor: wait; transform: none; }
+.scan-button span:first-child { font-size: 20px; }
+.scan-caption { margin-top: 9px; text-align: center; color: #7286a3; font-size: 9px; letter-spacing: 0.7px; }
+.offline-note {
+    margin: 12px 0 0; padding: 10px; color: #ffd479; background: #2e2605;
+    border: 1px solid #6b5a10; border-radius: 8px; font-size: 11px; line-height: 1.5;
+}
+.error { margin: 10px 0 0; color: #ff7d89; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.result {
+    margin-top: 19px; padding: 16px; background: #111e30;
+    border: 1px solid #2b415e; border-radius: 13px;
+}
+.result-heading { display: flex; align-items: center; justify-content: space-between; }
+.section-kicker { color: #8098b8; font-size: 9px; font-weight: 700; letter-spacing: 1px; }
+.result h2 { margin: 7px 0 0; font-size: 18px; }
+.result-icon {
+    width: 38px; height: 38px; display: grid; place-items: center;
+    background: #173c37; color: #4be0ad; border-radius: 50%; font-size: 20px; flex-shrink: 0;
+}
+.result-icon.suspicious { background: #3a2f05; color: #ffd479; }
+.result-icon.phishing { background: #49242f; color: #ff8490; }
+.description { margin: 9px 0 0; color: #9baec8; font-size: 11px; line-height: 1.6; }
+.risk-card { margin-top: 17px; padding: 13px; background: #0c1727; border: 1px solid #263b57; border-radius: 10px; }
+.risk-top { display: flex; justify-content: space-between; align-items: center; }
+.risk-label { color: #8297b4; font-size: 9px; font-weight: 700; letter-spacing: 0.7px; }
+.risk-number { margin-top: 5px; color: #f0f5ff; font-size: 27px; font-weight: 700; }
+.risk-badge { padding: 6px 8px; color: #4ce0ad; background: #163a35; border-radius: 5px; font-size: 9px; font-weight: 700; }
+.indicators-section { margin-top: 20px; }
+.indicators-section ul { padding: 0; margin: 12px 0 0; list-style: none; }
+.indicators-section li {
+    position: relative; margin-top: 8px; padding: 9px 10px 9px 27px;
+    color: #bdcbe0; background: #17263a; border: 1px solid #253a55;
+    border-radius: 7px; font-size: 11px; line-height: 1.5;
+}
+.indicators-section li::before { content: "•"; position: absolute; left: 11px; color: #55aaff; font-size: 16px; }
+.scan-meta {
+    display: flex; justify-content: space-between; gap: 10px; margin-top: 16px; padding-top: 12px;
+    border-top: 1px solid #26394f; color: #7f93af; font-size: 9px; letter-spacing: 0.5px;
+}
+.security-note { display: flex; gap: 8px; margin-top: 18px; color: #8295b2; font-size: 11px; line-height: 1.5; }
+.note-icon { color: #65b8ff; }
+.security-note p { margin: 0; }
+.footer {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 20px; padding-top: 13px; border-top: 1px solid #26354a;
+    color: #7388a5; font-size: 8px; letter-spacing: 0.6px;
+}
+.footer-brand { color: #9fb9da; font-weight: 800; }
+.footer-shield { color: #56aaff; }
+.footer a { color: #65b8ff; text-decoration: none; font-size: 11px; letter-spacing: 0; }
+.footer a:hover { text-decoration: underline; }
+.hidden { display: none; }
+
+/* Three-tier verdict colours */
+.result.phishing { border-color: #a94350; }
+.result.phishing .result-icon { color: #ff8490; background: #49242f; }
+.result.phishing h2 { color: #ff8c96; }
+.result.phishing .risk-badge { color: #ff9ba3; background: #49242f; }
+.result.suspicious { border-color: #8a6d00; }
+.result.suspicious .result-icon { color: #ffd479; background: #3a2f05; }
+.result.suspicious h2 { color: #ffd479; }
+.result.suspicious .risk-badge { color: #ffd479; background: #3a2f05; }
+.result.safe { border-color: #287d66; }
+.result.safe h2 { color: #55dfae; }

@@ -1,0 +1,26 @@
+{
+    "action": {
+        "default_popup": "popup.html",
+        "default_title": "PhishGuard"
+    },
+    "background": {
+        "service_worker": "background.js"
+    },
+    "description": "Detect phishing websites from both the URL and the page itself — ML backend first, offline local check when it is down. Small 3x3 inch colour alert popup: red + alarm for Phishing, yellow for Suspicious, green with no alarm for Safe.",
+    "host_permissions": [
+        "http://127.0.0.1:8000/*",
+        "http://*/*",
+        "https://*/*"
+    ],
+    "manifest_version": 3,
+    "name": "PhishGuard",
+    "options_page": "options.html",
+    "permissions": [
+        "activeTab",
+        "tabs",
+        "webNavigation",
+        "storage",
+        "scripting"
+    ],
+    "version": "3.0.0"
+}

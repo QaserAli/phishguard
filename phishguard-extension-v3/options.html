@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhishGuard Settings</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #0b1220; color: #e8eef9; font-family: "Segoe UI", Arial, sans-serif; }
+        main { max-width: 640px; margin: 0 auto; padding: 32px 20px; }
+        h1 { font-size: 24px; margin: 0 0 4px; }
+        p.sub { color: #8295b2; margin: 0 0 24px; line-height: 1.5; }
+        .card { background: #121f32; border: 1px solid #263b57; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+        .card h2 { font-size: 14px; margin: 0 0 12px; letter-spacing: 0.5px; color: #8da5c4; }
+        label { display: block; font-size: 13px; margin: 12px 0 6px; color: #bdcbe0; }
+        input[type="text"], input[type="url"], input[type="number"] {
+            width: 100%; padding: 10px; background: #0c1727; color: #e8eef9;
+            border: 1px solid #263b57; border-radius: 8px; font-size: 13px;
+        }
+        .row { display: flex; gap: 16px; }
+        .row > div { flex: 1; }
+        .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .toggle-row p { margin: 4px 0 0; color: #8295b2; font-size: 12px; line-height: 1.5; }
+        input[type="checkbox"] { width: 20px; height: 20px; accent-color: #338df4; }
+        button { padding: 11px 18px; border-radius: 9px; font-size: 13px; font-weight: 700; cursor: pointer; border: 1px solid #4a9bff; background: linear-gradient(110deg, #176de0, #338df4); color: #fff; }
+        button.secondary { background: transparent; color: #65b8ff; }
+        .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+        #status { margin-top: 12px; font-size: 13px; line-height: 1.5; min-height: 20px; }
+        #status.ok { color: #55dfae; }
+        #status.bad { color: #ff8c96; }
+        ul.trusted { margin: 8px 0 0; padding-left: 20px; color: #bdcbe0; font-size: 13px; line-height: 1.7; columns: 2; }
+        .hint { color: #7286a3; font-size: 12px; line-height: 1.5; margin-top: 8px; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>🛡️ PhishGuard Settings</h1>
+    <p class="sub">PhishGuard v3.0 — site + URL detection, small 3×3 inch alert popup (red + alarm / yellow / green, no alarm), and an offline local check when the backend is down.</p>
+
+    <section class="card">
+        <h2>BACKEND API</h2>
+        <label for="apiUrl">API URL (POST /predict)</label>
+        <input type="url" id="apiUrl" placeholder="http://127.0.0.1:8000/predict">
+        <p class="hint">Default is your local backend. When the hosted API is ready, paste its /predict URL here and the extension, website and app will all use it.</p>
+        <div class="actions" style="margin-top: 14px;">
+            <button id="testBtn" type="button">Test connection</button>
+            <button id="clearCacheBtn" type="button" class="secondary">Clear scan cache</button>
+        </div>
+        <p id="testResult"></p>
+    </section>
+
+    <section class="card">
+        <h2>ALERT POPUP &amp; SOUND (v3)</h2>
+        <div class="toggle-row">
+            <div>
+                <label for="alarmSound" style="margin: 0; color: #e8eef9; font-size: 14px;">Alarm sound</label>
+                <p>On: Phishing plays 3 loud beeps, Suspicious plays 1 soft beep, Safe is silent. Off: no sound at all. Chrome may block sound until you have clicked on the page once.</p>
+            </div>
+            <input type="checkbox" id="alarmSound">
+        </div>
+        <div class="toggle-row" style="margin-top: 12px;">
+            <div>
+                <label for="showSafePopup" style="margin: 0; color: #e8eef9; font-size: 14px;">Show green Safe popup</label>
+                <p>On: a small green 300×300 px box appears briefly (about 4 seconds) for Safe sites, with no alarm. Off: Safe sites only change the toolbar badge.</p>
+            </div>
+            <input type="checkbox" id="showSafePopup">
+        </div>
+        <div class="toggle-row" style="margin-top: 12px;">
+            <div>
+                <label for="showSuspiciousPopup" style="margin: 0; color: #e8eef9; font-size: 14px;">Show yellow Suspicious popup</label>
+                <p>On: a small yellow 300×300 px box appears for Suspicious sites. Off: only the yellow badge shows. The red Phishing popup cannot be turned off.</p>
+            </div>
+            <input type="checkbox" id="showSuspiciousPopup">
+        </div>
+        <p class="hint">The popup is always 300×300 px (about 3×3 inch) in the centre of the page, never full screen. The page behind it is dimmed but still visible.</p>
+    </section>
+
+    <section class="card">
+        <h2>AUTO-SCAN</h2>
+        <div class="toggle-row">
+            <div>
+                <label for="autoScan" style="margin: 0; color: #e8eef9; font-size: 14px;">Scan pages automatically</label>
+                <p>When on, PhishGuard checks every page you visit and warns you before a phishing site loads.</p>
+            </div>
+            <input type="checkbox" id="autoScan">
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>VERDICT THRESHOLDS</h2>
+        <div class="row">
+            <div>
+                <label for="safeThreshold">Safe below</label>
+                <input type="number" id="safeThreshold" min="0" max="1" step="0.05">
+            </div>
+            <div>
+                <label for="phishingThreshold">Phishing at or above</label>
+                <input type="number" id="phishingThreshold" min="0" max="1" step="0.05">
+            </div>
+        </div>
+        <p class="hint">Safe &lt; 0.35 · Suspicious 0.35–0.75 · Phishing ≥ 0.75. These are the defaults from the v2 threshold work. Only change them if you have validation data to back a new value.</p>
+    </section>
+
+    <section class="card">
+        <h2>TRUSTED DOMAINS</h2>
+        <p class="hint" style="margin-top: 0;">Exact registrable-domain match only. google.com.evil.com is <b>not</b> trusted — its real domain is evil.com.</p>
+        <ul class="trusted" id="trustedList"></ul>
+    </section>
+
+    <div class="actions">
+        <button id="saveBtn" type="button">Save settings</button>
+    </div>
+    <p id="status"></p>
+</main>
+<script src="detector.js"></script>
+<script src="options.js"></script>
+</body>
+</html>
