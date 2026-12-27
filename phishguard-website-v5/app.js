@@ -124,7 +124,7 @@ document.addEventListener('DOMContentLoaded',function(){
   function setLoggedInUI(user){
     var loggedIn=!!user;
     ['nav-login','nav-signup'].forEach(function(id){var el=$(id);if(el)el.hidden=loggedIn;});
-    ['nav-account','nav-logout'].forEach(function(id){var el=$(id);if(el)el.hidden=!loggedIn;});
+    ['nav-account','nav-logout','nav-tokens'].forEach(function(id){var el=$(id);if(el)el.hidden=!loggedIn;});
     var chip=$('account-chip');if(chip)chip.hidden=!loggedIn;
     if(user){
       ['account-email','usage-email'].forEach(function(id){var el=$(id);if(el)el.textContent=user.email;});

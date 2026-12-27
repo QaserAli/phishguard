@@ -667,3 +667,6 @@ tbody tr:hover { background: rgba(11, 42, 91, 0.04); }
 .link-button:hover { background: none; box-shadow: none; transform: none; filter: none; color: #b45309; }
 #plan-message, #claim-message { margin: 16px 0; }
 #reset-panel h2 { color: #0b2a5b; }
+
+/* Auth nav / hidden state must win over .btn and .token-chip display rules. */
+[hidden] { display: none !important; }
