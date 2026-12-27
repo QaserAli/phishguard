@@ -16,7 +16,7 @@
       <nav class="main-nav" id="main-nav" aria-label="Main navigation"><a href="index.html" data-nav="index">Home</a><a href="scan.html" data-nav="scan">Scan</a><a href="pricing.html" data-nav="pricing">Pricing</a><a href="tokens.html" data-nav="tokens">Tokens</a><a href="about.html" data-nav="about">About</a><a href="details.html" data-nav="details">Details</a></nav>
       <div class="header-right">
         <div class="backend-status" role="status"><span class="dot" id="backend-dot"></span><span id="backend-status-text">Checking backend…</span></div>
-        <a class="token-chip" href="tokens.html">Tokens: <span id="token-balance-nav">5</span></a>
+        <a class="token-chip" href="tokens.html">Tokens: <span id="token-balance-nav">—</span></a>
         <a id="nav-login" class="btn btn-ghost btn-small" href="login.html">Log in</a>
         <a id="nav-signup" class="btn btn-small" href="signup.html">Sign up</a>
         <a id="nav-account" class="btn btn-ghost btn-small" href="account.html" hidden>Account</a>
@@ -28,7 +28,7 @@
   <main class="wrap">
     <div class="page-head">
       <h1>Scan a URL</h1>
-      <p>Paste a link below. Only the URL text is sent to the backend, with your login token. The page is never opened and no password is ever asked for.</p>
+      <p>Paste a link below. The URL is sent to the PhishGuard backend for scoring, and domain information uses RDAP, DNS and SSL lookups for that domain. The page itself is never opened.</p>
     </div>
 
     <section class="card checker" aria-labelledby="checker-heading">
@@ -41,8 +41,8 @@
           <button type="button" id="clear-button" class="btn btn-secondary">Clear</button>
         </div>
         <p class="hint">Tip: you can paste a bare domain like <code>google.com</code> — https:// is added for you.</p>
-        <p><label class="plan-radio"><input type="checkbox" id="use-token"> <span id="use-token-label">Pay with 1 token instead of a monthly check</span></label></p>
-        <p class="hint">Tokens provide extra scans beyond your monthly allowance: 1 token = 1 extra scan. Your token balance is shown on the <a href="tokens.html">Tokens page</a> and in your <a href="account.html">Account</a>. A token check is not counted toward your monthly limit, so it works even after your monthly checks are used up.</p>
+        <p><label class="plan-radio"><input type="checkbox" id="use-token" disabled> <span id="use-token-label">Pay with 1 token instead of a monthly check (log in to see your server token balance)</span></label></p>
+        <p class="hint">Tokens provide extra scans beyond your monthly allowance: 1 token = 1 extra scan, deducted on the server. Your server token balance is shown above, on the <a href="tokens.html">Tokens page</a> and in your <a href="account.html">Account</a>. A token check is not counted toward your monthly limit, so it works even after your monthly checks are used up; at 0 tokens it is blocked. Claim 10 complimentary tokens once every 7 days on the Tokens page.</p>
       </form>
 
       <div id="login-required" class="notice-box" hidden>
@@ -76,25 +76,26 @@
       <p class="muted">Click one — it fills the box above and checks it (uses 1 check from your monthly limit). The phishing examples below are illustrative and should not be visited — the detector assesses the URL text itself. Paste links here rather than opening them.</p>
       <h3>Safe — expect a green result</h3>
       <div class="demo-grid">
-        <button type="button" class="demo-btn" data-url="https://www.google.com/" data-expected="Safe">www.google.com</button>
+        <button type="button" class="demo-btn" data-url="https://www.google.com/" data-expected="Safe">www.google.com — Safe (0%)</button>
         <button type="button" class="demo-btn" data-url="https://www.wikipedia.org/" data-expected="Safe">www.wikipedia.org</button>
         <button type="button" class="demo-btn" data-url="https://www.microsoft.com/" data-expected="Safe">www.microsoft.com</button>
-        <button type="button" class="demo-btn" data-url="https://www.example.com/" data-expected="Safe">www.example.com</button>
+        <button type="button" class="demo-btn" data-url="https://www.example.com/" data-expected="Safe">www.example.com — Safe (reserved domain)</button>
+        <button type="button" class="demo-btn" data-url="https://example.com/" data-expected="Safe">example.com — Safe (reserved domain)</button>
       </div>
       <h3>Suspicious — expect yellow</h3>
       <div class="demo-grid">
-        <button type="button" class="demo-btn" data-url="https://bit.ly/3example" data-expected="Suspicious">bit.ly/3example</button>
         <button type="button" class="demo-btn" data-url="https://google.com.evil.com/login" data-expected="Suspicious">google.com.evil.com/login</button>
       </div>
       <h3>Phishing — expect red</h3>
       <div class="demo-grid">
         <button type="button" class="demo-btn" data-url="https://goog1e-login.com/" data-expected="Phishing">goog1e-login.com</button>
         <button type="button" class="demo-btn" data-url="http://192.168.1.1/login" data-expected="Phishing">192.168.1.1/login</button>
-        <button type="button" class="demo-btn" data-url="https://paypal-secure-verify.xyz/login" data-expected="Phishing">paypal-secure-verify.xyz/login</button>
+        <button type="button" class="demo-btn" data-url="https://paypal-secure-verify.xyz/login" data-expected="Phishing">paypal-secure-verify.xyz/login — Phishing</button>
+        <button type="button" class="demo-btn" data-url="https://bit.ly/3example" data-expected="Phishing">bit.ly/3example — Phishing (high risk)</button>
         <button type="button" class="demo-btn" data-url="https://xn--pypal-4ve.com/login" data-expected="Phishing">xn--pypal-4ve.com/login</button>
         <button type="button" class="demo-btn" data-url="https://secure-apple-support.com/verify" data-expected="Phishing">secure-apple-support.com/verify</button>
       </div>
-      <p class="muted small">Note: <code>https://www.example.com/</code> is assessed correctly, while the bare <code>https://example.com/</code> form is a known model limitation.</p>
+      <p class="muted small">Note: <code>example.com</code> is a reserved domain (reserved for documentation and examples, never a real site), so PhishGuard returns Safe for it by a reserved-domain rule rather than by the model. Shortened links such as <code>bit.ly</code> hide their destination and currently score as Phishing (high risk).</p>
     </section>
 
     <section class="card" aria-labelledby="history-heading">
@@ -110,7 +111,7 @@
       <div><h3>Product</h3><ul><li><a href="scan.html">Scan a URL</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="tokens.html">Tokens</a></li><li><a href="account.html">Account</a></li></ul></div>
       <div><h3>Learn</h3><ul><li><a href="about.html">About</a></li><li><a href="details.html">How it works</a></li><li><a href="login.html">Log in</a></li><li><a href="signup.html">Sign up</a></li></ul></div>
     </div>
-    <div class="wrap"><p class="muted small">Privacy: only the URL you submit is sent for analysis; page content and passwords are never requested. PhishGuard provides a risk assessment, not a guarantee — always verify unexpected requests through official channels.</p></div>
+    <div class="wrap"><p class="muted small">Privacy: URLs you submit are sent to the PhishGuard backend for scoring, and domain information uses RDAP, DNS and SSL lookups for that domain. Your account email, plan, monthly usage and token balance are stored on the server; scan history is saved only in this browser. PhishGuard provides a risk assessment, not a guarantee — always verify unexpected requests through official channels.</p></div>
   </footer>
   <script src="nav.js"></script>
   <script src="app.js"></script>

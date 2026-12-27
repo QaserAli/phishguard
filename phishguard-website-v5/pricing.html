@@ -16,7 +16,7 @@
       <nav class="main-nav" id="main-nav" aria-label="Main navigation"><a href="index.html" data-nav="index">Home</a><a href="scan.html" data-nav="scan">Scan</a><a href="pricing.html" data-nav="pricing">Pricing</a><a href="tokens.html" data-nav="tokens">Tokens</a><a href="about.html" data-nav="about">About</a><a href="details.html" data-nav="details">Details</a></nav>
       <div class="header-right">
         <div class="backend-status" role="status"><span class="dot" id="backend-dot"></span><span id="backend-status-text">Checking backend…</span></div>
-        <a class="token-chip" href="tokens.html">Tokens: <span id="token-balance-nav">5</span></a>
+        <a class="token-chip" href="tokens.html">Tokens: <span id="token-balance-nav">—</span></a>
         <a id="nav-login" class="btn btn-ghost btn-small" href="login.html">Log in</a>
         <a id="nav-signup" class="btn btn-small" href="signup.html">Sign up</a>
         <a id="nav-account" class="btn btn-ghost btn-small" href="account.html" hidden>Account</a>
@@ -28,7 +28,8 @@
   <main class="wrap">
     <div class="page-head">
       <h1>Pricing</h1>
-      <p>Simple monthly plans. No hidden limits, no surprise charges. Usage resets on the 1st of every month, and the first 100 users get <strong>double</strong> limits.</p>
+      <p>Simple monthly plans. Usage resets on the 1st of every month, and the first 100 users get <strong>double</strong> limits. Everyone starts on Free with 5 tokens and upgrades with tokens — Pro costs 20 tokens, Premium 50 tokens (30 from Pro). Billing is not active and no real payment is taken; claim 10 complimentary tokens once every 7 days.</p>
+      <div id="plan-message" class="notice-box" hidden></div>
     </div>
 
     <section aria-label="Plans">
@@ -39,8 +40,9 @@
           <p class="muted small">Early Bird: <strong>10</strong> / month</p>
           <p>For trying PhishGuard out.</p>
           <p class="muted small">✓ Safe / Suspicious / Phishing verdicts<br>✓ Score + reasons<br>✓ Scan history</p>
+          <p class="plan-cost">Everyone starts here · 5 tokens at sign-up</p>
           <p class="current-plan-tag muted small" hidden><strong>This is your current plan.</strong></p>
-          <button type="button" class="plan-btn btn-ghost" data-plan="free">Choose Free</button>
+          <button type="button" class="plan-btn btn-ghost" data-plan="free">Start free — everyone starts on Free</button>
         </div>
         <div class="plan-card plan-popular" data-plan-card="pro">
           <span class="popular-tag">MOST POPULAR</span>
@@ -49,8 +51,9 @@
           <p class="muted small">Early Bird: <strong>200</strong> / month</p>
           <p>For regular, everyday use.</p>
           <p class="muted small">✓ Everything in Free<br>✓ 20× more checks<br>✓ Priority for new features</p>
+          <p class="plan-cost">Upgrade: 20 tokens</p>
           <p class="current-plan-tag muted small" hidden><strong>This is your current plan.</strong></p>
-          <button type="button" class="plan-btn" data-plan="pro">Choose Pro</button>
+          <button type="button" class="plan-btn" data-plan="pro">Upgrade to Pro — 20 tokens</button>
         </div>
         <div class="plan-card" data-plan-card="premium">
           <span class="icon-chip amber" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17.5h16M4.5 17.5L3.5 8l5 3.6L12 5l3.5 6.6 5-3.6-1 9.5z"/></svg></span><h3>Premium</h3>
@@ -58,8 +61,9 @@
           <p class="muted small">Early Bird: <strong>2,000</strong> / month</p>
           <p>For heavy use and teams.</p>
           <p class="muted small">✓ Everything in Pro<br>✓ 200× more checks than Free<br>✓ For shared / team use</p>
+          <p class="plan-cost">Upgrade: 50 tokens (30 from Pro)</p>
           <p class="current-plan-tag muted small" hidden><strong>This is your current plan.</strong></p>
-          <button type="button" class="plan-btn btn-ghost" data-plan="premium">Choose Premium</button>
+          <button type="button" class="plan-btn btn-ghost" data-plan="premium">Upgrade to Premium — 50 tokens</button>
         </div>
       </div>
     </section>
@@ -69,10 +73,11 @@
       <table>
         <tr><th>Counting</th><td>The backend counts every successful check per user per calendar month. Usage resets on the 1st. A blocked check (over the limit) does not run the model and is not counted.</td></tr>
         <tr><th>Early Bird</th><td>The first 100 registered users get double their monthly limit, plus a badge on their account.</td></tr>
-        <tr><th>Out of checks?</th><td>Upgrade above, wait for next month, or use a <a href="tokens.html">token</a> for an extra scan.</td></tr>
-        <tr><th>Payment</th><td>Billing is being introduced; until then, plan changes are complimentary and no payment is taken.</td></tr>
+        <tr><th>Out of checks?</th><td>Upgrade above, wait for next month, or use a <a href="tokens.html">token</a> for an extra scan (1 token = 1 extra scan, deducted on the server).</td></tr>
+        <tr><th>Upgrading</th><td>Everyone starts on Free. Upgrading costs tokens from your server balance — Pro 20 tokens, Premium 50 tokens, or 30 tokens from Pro to Premium — and you are asked to confirm before any tokens are spent. If your balance is too low, the upgrade is blocked; claim 10 complimentary tokens once every 7 days on the <a href="tokens.html">Tokens page</a>. Downgrades are free.</td></tr>
+        <tr><th>Payment</th><td>Billing is not active and no real payment is taken. Tokens are complimentary: 5 at sign-up, then 10 once every 7 days from the weekly claim.</td></tr>
       </table>
-      <p class="muted small">If you are not logged in, choosing a plan takes you to sign up with that plan already selected.</p>
+      <p class="muted small">If you are not logged in, choosing a plan takes you to sign up. Everyone starts on Free — after signing up, upgrade here with tokens.</p>
     </section>
 
     <section class="card" id="account-card" aria-label="Your account">
@@ -81,6 +86,7 @@
       <p><strong id="usage-text">— used this month</strong> <span class="muted small" id="usage-reset">Resets 1st of next month</span></p>
       <div class="usage-bar"><div id="usage-fill" class="usage-fill"></div></div>
       <p class="muted small" id="usage-remaining">Log in to see your usage.</p>
+      <p class="muted small">Token balance (stored on the server): <strong id="token-balance-pricing">—</strong> · <a href="tokens.html">Claim tokens →</a></p>
       <p><a href="account.html">Go to your Account dashboard →</a></p>
     </section>
   </main>
@@ -91,7 +97,7 @@
       <div><h3>Product</h3><ul><li><a href="scan.html">Scan a URL</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="tokens.html">Tokens</a></li><li><a href="account.html">Account</a></li></ul></div>
       <div><h3>Learn</h3><ul><li><a href="about.html">About</a></li><li><a href="details.html">How it works</a></li><li><a href="login.html">Log in</a></li><li><a href="signup.html">Sign up</a></li></ul></div>
     </div>
-    <div class="wrap"><p class="muted small">Privacy: only the URL you submit is sent for analysis; page content and passwords are never requested. PhishGuard provides a risk assessment, not a guarantee — always verify unexpected requests through official channels.</p></div>
+    <div class="wrap"><p class="muted small">Privacy: URLs you submit are sent to the PhishGuard backend for scoring, and domain information uses RDAP, DNS and SSL lookups for that domain. Your account email, plan, monthly usage and token balance are stored on the server; scan history is saved only in this browser. PhishGuard provides a risk assessment, not a guarantee — always verify unexpected requests through official channels.</p></div>
   </footer>
   <script src="nav.js"></script>
   <script src="app.js"></script>

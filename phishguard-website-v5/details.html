@@ -16,7 +16,7 @@
       <nav class="main-nav" id="main-nav" aria-label="Main navigation"><a href="index.html" data-nav="index">Home</a><a href="scan.html" data-nav="scan">Scan</a><a href="pricing.html" data-nav="pricing">Pricing</a><a href="tokens.html" data-nav="tokens">Tokens</a><a href="about.html" data-nav="about">About</a><a href="details.html" data-nav="details">Details</a></nav>
       <div class="header-right">
         <div class="backend-status" role="status"><span class="dot" id="backend-dot"></span><span id="backend-status-text">Checking backend…</span></div>
-        <a class="token-chip" href="tokens.html">Tokens: <span id="token-balance-nav">5</span></a>
+        <a class="token-chip" href="tokens.html">Tokens: <span id="token-balance-nav">—</span></a>
         <a id="nav-login" class="btn btn-ghost btn-small" href="login.html">Log in</a>
         <a id="nav-signup" class="btn btn-small" href="signup.html">Sign up</a>
         <a id="nav-account" class="btn btn-ghost btn-small" href="account.html" hidden>Account</a>
@@ -34,9 +34,9 @@
     <section class="card">
       <h2>The flow</h2>
       <ol class="steps">
-        <li><strong>You sign up and log in.</strong> Your plan gives you a monthly number of URL checks — Free 5, Pro 100, Premium 1,000 (double for the first 100 users).</li>
-        <li><strong>You paste a URL.</strong> Only the URL text leaves this page, with your login token.</li>
-        <li><strong>The backend scores it.</strong> <code>POST /predict</code> first checks your monthly limit, then extracts 10 URL features and runs the ExtraTrees model, then adds a lookalike / brand check on top. If you have used up your checks, it says so and does not run the model.</li>
+        <li><strong>You sign up and log in.</strong> Everyone starts on Free with 5 tokens. Your plan gives you a monthly number of URL checks — Free 5, Pro 100, Premium 1,000 (double for the first 100 users). Upgrades cost tokens from your server balance (Pro 20, Premium 50, Pro to Premium 30; downgrades free), and 10 complimentary tokens can be claimed once every 7 days. Billing is not active and no real payment is taken.</li>
+        <li><strong>You paste a URL.</strong> The URL is sent to the PhishGuard backend for scoring, with your login session token. Domain information then uses RDAP, DNS and SSL lookups for that domain.</li>
+        <li><strong>The backend scores it.</strong> <code>POST /predict</code> first enforces your monthly limit on the server — or, if you tick “Pay with 1 token”, deducts 1 token server-side instead (blocked at 0 tokens) — then extracts 10 URL features and runs the ExtraTrees model, then adds a lookalike / brand check on top. If you have used up your checks, it says so and does not run the model. Reserved domains such as <code>example.com</code> are returned Safe by a reserved-domain rule.</li>
         <li><strong>You get a verdict.</strong> Safe under 35%, Suspicious from 35% to under 75%, Phishing at 75% and up — with a % score and human-readable reasons, every time.</li>
       </ol>
     </section>
@@ -93,12 +93,22 @@
     </section>
 
     <section class="card">
+      <h2>Accounts, tokens, limits and privacy</h2>
+      <table>
+        <tr><th>Plans &amp; tokens</th><td>Everyone starts on Free with a token balance of 5. Token balance, plan and monthly usage are stored and enforced on the server: 1 token = 1 extra scan (deducted server-side, blocked at 0 tokens), Pro upgrade 20 tokens, Premium 50 tokens, Pro to Premium 30 tokens, downgrades free. Claim 10 complimentary tokens once every 7 days; claiming sooner is refused with a cooldown. Billing is not active and no real payment is taken.</td></tr>
+        <tr><th>Rate limits</th><td>Monthly plan limits (Free 5, Pro 100, Premium 1,000; double for the first 100 users) are enforced by the backend, as is the 7-day token-claim cooldown. Sign-up, login and password reset require the one-click “I'm not a robot” verification, and passwords must be at least 8 characters.</td></tr>
+        <tr><th>Recovery</th><td>Sign-up shows a recovery code once — save it. It resets your password from the login page, which revokes all existing sessions and shows a new recovery code once. You can also generate a new code from your Account page; the old code then stops working. Logging out revokes your session on the server.</td></tr>
+        <tr><th>Privacy</th><td>URLs you submit are sent to the PhishGuard backend for scoring; domain information uses RDAP, DNS and SSL lookups for that domain. Your account email, plan, monthly usage and token balance are stored on the server. Scan history is saved only in this browser (up to 20 entries) and is not stored on the server.</td></tr>
+      </table>
+    </section>
+
+    <section class="card">
       <h2>Honest limits</h2>
       <ul>
-        <li><strong>Recall ~0.67:</strong> about a third of phishing URLs are missed by the model alone — that is why the lookalike / brand layer sits on top of it.</li>
+        <li><strong>Recall ~67% (0.6689):</strong> honestly, about a third of phishing URLs are missed by the model alone — that is why the lookalike / brand layer sits on top of it, and why a Safe verdict is a risk assessment, not a guarantee.</li>
         <li><strong>Probabilities are raw model vote fractions</strong>, not calibrated probabilities.</li>
         <li><strong>URL-only:</strong> the model never fetches the page. A clean-looking URL hosting a phishing page can be missed. (The extension v3 adds page-content checks on top; this website does not.)</li>
-        <li><strong>Bare <code>example.com</code> is a known miss</strong> (Phishing 1.00) — use <code>www.example.com</code> (Safe 0.24) when testing.</li>
+        <li><strong>Reserved domains:</strong> <code>example.com</code> and similar reserved domains (kept for documentation and examples, never real sites) are returned Safe by an explicit reserved-domain rule, not by the model — so a Safe result there says nothing about model quality. For reference, <code>google.com</code> currently scores 0% (Safe), while shortened links such as <code>bit.ly</code> hide their destination and currently score as Phishing (high risk).</li>
         <li><strong>Domain information</strong> (registration age, registrar, IP, nameservers, SSL) is looked up separately after each scan and does not count toward your monthly checks. Registrant country is often redacted in public RDAP records.</li>
       </ul>
       <p><a class="btn" href="scan.html">Try it yourself →</a></p>
@@ -111,7 +121,7 @@
       <div><h3>Product</h3><ul><li><a href="scan.html">Scan a URL</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="tokens.html">Tokens</a></li><li><a href="account.html">Account</a></li></ul></div>
       <div><h3>Learn</h3><ul><li><a href="about.html">About</a></li><li><a href="details.html">How it works</a></li><li><a href="login.html">Log in</a></li><li><a href="signup.html">Sign up</a></li></ul></div>
     </div>
-    <div class="wrap"><p class="muted small">Privacy: only the URL you submit is sent for analysis; page content and passwords are never requested. PhishGuard provides a risk assessment, not a guarantee — always verify unexpected requests through official channels.</p></div>
+    <div class="wrap"><p class="muted small">Privacy: URLs you submit are sent to the PhishGuard backend for scoring, and domain information uses RDAP, DNS and SSL lookups for that domain. Your account email, plan, monthly usage and token balance are stored on the server; scan history is saved only in this browser. PhishGuard provides a risk assessment, not a guarantee — always verify unexpected requests through official channels.</p></div>
   </footer>
   <script src="nav.js"></script>
   <script src="app.js"></script>

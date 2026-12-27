@@ -16,7 +16,7 @@
       <nav class="main-nav" id="main-nav" aria-label="Main navigation"><a href="index.html" data-nav="index">Home</a><a href="scan.html" data-nav="scan">Scan</a><a href="pricing.html" data-nav="pricing">Pricing</a><a href="tokens.html" data-nav="tokens">Tokens</a><a href="about.html" data-nav="about">About</a><a href="details.html" data-nav="details">Details</a></nav>
       <div class="header-right">
         <div class="backend-status" role="status"><span class="dot" id="backend-dot"></span><span id="backend-status-text">Checking backend…</span></div>
-        <a class="token-chip" href="tokens.html">Tokens: <span id="token-balance-nav">5</span></a>
+        <a class="token-chip" href="tokens.html">Tokens: <span id="token-balance-nav">—</span></a>
         <a id="nav-login" class="btn btn-ghost btn-small" href="login.html">Log in</a>
         <a id="nav-signup" class="btn btn-small" href="signup.html">Sign up</a>
         <a id="nav-account" class="btn btn-ghost btn-small" href="account.html" hidden>Account</a>
@@ -41,7 +41,7 @@
       <div class="grid-4">
         <div class="stat"><strong id="stat-plan">—</strong><span>Your plan</span></div>
         <div class="stat"><strong id="stat-usage">—</strong><span>Checks used this month</span></div>
-        <div class="stat"><strong id="token-balance-account">5</strong><span>Tokens left (1 token = 1 extra scan)</span></div>
+        <div class="stat"><strong id="token-balance-account">—</strong><span>Tokens left (1 token = 1 extra scan)</span></div>
         <div class="stat"><strong id="stat-scans">0</strong><span>Scans in this browser's history</span></div>
       </div>
 
@@ -51,16 +51,17 @@
         <p><strong id="usage-text">— used this month</strong> <span class="muted small" id="usage-reset">Resets 1st of next month</span></p>
         <div class="usage-bar"><div id="usage-fill" class="usage-fill"></div></div>
         <p class="muted small" id="usage-remaining">—</p>
-        <p><a href="pricing.html">Change plan →</a> · <a href="tokens.html">Get tokens →</a> · <a href="scan.html">Scan a URL →</a></p>
+        <p><a href="pricing.html">Change plan →</a> · <a href="tokens.html">Claim tokens →</a> · <a href="scan.html">Scan a URL →</a></p>
       </div>
 
       <div class="card">
         <h2>Change plan</h2>
-        <p class="muted">Billing is not yet active, so plan changes are currently complimentary. Your current plan is marked below.</p>
+        <p class="muted">Everyone starts on Free. Upgrades cost tokens from your server balance — Pro 20 tokens, Premium 50 tokens (30 from Pro) — and you will be asked to confirm before tokens are spent. Downgrades are free. Billing is not active and no real payment is taken; claim 10 complimentary tokens once every 7 days on the <a href="tokens.html">Tokens page</a>. Your current plan is marked below.</p>
+        <div id="plan-message" class="notice-box" hidden></div>
         <div class="plan-grid">
-          <div class="plan-card" data-plan-card="free"><span class="icon-chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 2.6V11c0 4.6-3 7.7-7 9.4C8 18.7 5 15.6 5 11V5.6L12 3z"/><path d="M9 11.6l2.1 2.1L15.4 9.4"/></svg></span><h3>Free</h3><p class="plan-limit"><strong>5</strong> / month (Early Bird 10)</p><p class="current-plan-tag muted small" hidden><strong>Current plan</strong></p><button type="button" class="plan-btn btn-ghost" data-plan="free">Choose Free</button></div>
-          <div class="plan-card" data-plan-card="pro"><span class="icon-chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5L4.5 13.5H11L9.8 21.5l8.7-11H12L13 2.5z"/></svg></span><h3>Pro</h3><p class="plan-limit"><strong>100</strong> / month (Early Bird 200)</p><p class="current-plan-tag muted small" hidden><strong>Current plan</strong></p><button type="button" class="plan-btn" data-plan="pro">Choose Pro</button></div>
-          <div class="plan-card" data-plan-card="premium"><span class="icon-chip amber" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17.5h16M4.5 17.5L3.5 8l5 3.6L12 5l3.5 6.6 5-3.6-1 9.5z"/></svg></span><h3>Premium</h3><p class="plan-limit"><strong>1,000</strong> / month (Early Bird 2,000)</p><p class="current-plan-tag muted small" hidden><strong>Current plan</strong></p><button type="button" class="plan-btn btn-ghost" data-plan="premium">Choose Premium</button></div>
+          <div class="plan-card" data-plan-card="free"><span class="icon-chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 2.6V11c0 4.6-3 7.7-7 9.4C8 18.7 5 15.6 5 11V5.6L12 3z"/><path d="M9 11.6l2.1 2.1L15.4 9.4"/></svg></span><h3>Free</h3><p class="plan-limit"><strong>5</strong> / month (Early Bird 10)</p><p class="plan-cost">Everyone starts here</p><p class="current-plan-tag muted small" hidden><strong>Current plan</strong></p><button type="button" class="plan-btn btn-ghost" data-plan="free">Downgrade to Free — free</button></div>
+          <div class="plan-card" data-plan-card="pro"><span class="icon-chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5L4.5 13.5H11L9.8 21.5l8.7-11H12L13 2.5z"/></svg></span><h3>Pro</h3><p class="plan-limit"><strong>100</strong> / month (Early Bird 200)</p><p class="plan-cost">Upgrade: 20 tokens</p><p class="current-plan-tag muted small" hidden><strong>Current plan</strong></p><button type="button" class="plan-btn" data-plan="pro">Upgrade to Pro — 20 tokens</button></div>
+          <div class="plan-card" data-plan-card="premium"><span class="icon-chip amber" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17.5h16M4.5 17.5L3.5 8l5 3.6L12 5l3.5 6.6 5-3.6-1 9.5z"/></svg></span><h3>Premium</h3><p class="plan-limit"><strong>1,000</strong> / month (Early Bird 2,000)</p><p class="plan-cost">Upgrade: 50 tokens (30 from Pro)</p><p class="current-plan-tag muted small" hidden><strong>Current plan</strong></p><button type="button" class="plan-btn btn-ghost" data-plan="premium">Upgrade to Premium — 50 tokens</button></div>
         </div>
       </div>
 
@@ -74,8 +75,21 @@
       </div>
 
       <div class="card">
+        <h2>Password recovery</h2>
+        <p class="muted">Your recovery code lets you reset your password from the <a href="login.html">login page</a> if you forget it. Generating a new code shows it once — save it somewhere safe — and your old code stops working immediately.</p>
+        <p><button type="button" id="generate-recovery-code" class="btn btn-ghost">Generate new recovery code</button></p>
+        <div id="recovery-message" class="error-box" hidden></div>
+        <div id="account-recovery-panel" class="recovery-panel" hidden>
+          <h3>Your new recovery code</h3>
+          <p><strong>Save this code now — it is shown only once</strong> and you will need it to reset your password. Your old recovery code no longer works.</p>
+          <p><code id="account-recovery-code" class="recovery-code"></code></p>
+          <p><button type="button" class="btn btn-ghost copy-recovery-btn" data-copy-target="account-recovery-code">Copy recovery code</button></p>
+        </div>
+      </div>
+
+      <div class="card">
         <h2>Settings</h2>
-        <p class="muted">Your token is stored in this browser and expires after 7 days — then log in again. Your password is hashed on the backend and is never stored as plain text.</p>
+        <p class="muted">Your session token is stored in this browser and expires after 7 days — then log in again. Logging out revokes the session on the server. Your account email, plan, monthly usage and token balance are stored on the server; scan history is saved only in this browser.</p>
         <p><span id="account-email" class="muted">—</span> <span id="account-plan-badge" class="plan-badge">Free</span> <span id="account-early-badge" class="early-badge" hidden>🐣 Early Bird ×2</span></p>
         <button type="button" id="logout-button" class="btn btn-secondary logout-btn">Log out</button>
       </div>
@@ -88,7 +102,7 @@
       <div><h3>Product</h3><ul><li><a href="scan.html">Scan a URL</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="tokens.html">Tokens</a></li><li><a href="account.html">Account</a></li></ul></div>
       <div><h3>Learn</h3><ul><li><a href="about.html">About</a></li><li><a href="details.html">How it works</a></li><li><a href="login.html">Log in</a></li><li><a href="signup.html">Sign up</a></li></ul></div>
     </div>
-    <div class="wrap"><p class="muted small">Privacy: only the URL you submit is sent for analysis; page content and passwords are never requested. PhishGuard provides a risk assessment, not a guarantee — always verify unexpected requests through official channels.</p></div>
+    <div class="wrap"><p class="muted small">Privacy: URLs you submit are sent to the PhishGuard backend for scoring, and domain information uses RDAP, DNS and SSL lookups for that domain. Your account email, plan, monthly usage and token balance are stored on the server; scan history is saved only in this browser. PhishGuard provides a risk assessment, not a guarantee — always verify unexpected requests through official channels.</p></div>
   </footer>
   <script src="nav.js"></script>
   <script src="app.js"></script>

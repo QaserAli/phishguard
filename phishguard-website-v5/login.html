@@ -16,7 +16,7 @@
       <nav class="main-nav" id="main-nav" aria-label="Main navigation"><a href="index.html" data-nav="index">Home</a><a href="scan.html" data-nav="scan">Scan</a><a href="pricing.html" data-nav="pricing">Pricing</a><a href="tokens.html" data-nav="tokens">Tokens</a><a href="about.html" data-nav="about">About</a><a href="details.html" data-nav="details">Details</a></nav>
       <div class="header-right">
         <div class="backend-status" role="status"><span class="dot" id="backend-dot"></span><span id="backend-status-text">Checking backend…</span></div>
-        <a class="token-chip" href="tokens.html">Tokens: <span id="token-balance-nav">5</span></a>
+        <a class="token-chip" href="tokens.html">Tokens: <span id="token-balance-nav">—</span></a>
         <a id="nav-login" class="btn btn-ghost btn-small" href="login.html">Log in</a>
         <a id="nav-signup" class="btn btn-small" href="signup.html">Sign up</a>
         <a id="nav-account" class="btn btn-ghost btn-small" href="account.html" hidden>Account</a>
@@ -28,23 +28,59 @@
   <main class="wrap">
     <div class="page-head"><h1>Welcome back</h1><p>Log in to check URLs, see your usage, and manage your plan.</p></div>
     <section class="card" style="max-width:560px" aria-label="Log in">
-      <form id="auth-form" data-mode="login" novalidate>
-        <label for="auth-email">Email</label>
-        <input type="email" id="auth-email" placeholder="you@example.com" autocomplete="email" required>
-        <label for="auth-password">Password</label>
-        <input type="password" id="auth-password" placeholder="Your password" autocomplete="current-password" required>
-        <div class="captcha-box" id="captcha-box">
-          <button type="button" class="captcha-check" id="captcha-check" aria-pressed="false">
-            <span class="captcha-square" id="captcha-square" aria-hidden="true"></span>
-            <span class="captcha-label" id="captcha-label">I'm not a robot</span>
-            <span class="captcha-brand"><img src="logo.png" alt="" width="22" height="22"><br>PhishGuard<br>Verification</span>
-          </button>
+      <div id="login-panel">
+        <form id="auth-form" data-mode="login" novalidate>
+          <label for="auth-email">Email</label>
+          <input type="email" id="auth-email" placeholder="you@example.com" autocomplete="email" required>
+          <label for="auth-password">Password</label>
+          <input type="password" id="auth-password" placeholder="Your password" autocomplete="current-password" required>
+          <div class="captcha-box" id="captcha-box">
+            <button type="button" class="captcha-check" id="captcha-check" aria-pressed="false">
+              <span class="captcha-square" id="captcha-square" aria-hidden="true"></span>
+              <span class="captcha-label" id="captcha-label">I'm not a robot</span>
+              <span class="captcha-brand"><img src="logo.png" alt="" width="22" height="22"><br>PhishGuard<br>Verification</span>
+            </button>
+          </div>
+          <button type="submit" id="auth-submit" style="width:100%">Log in</button>
+        </form>
+        <div id="auth-error" class="error-box" hidden></div>
+        <p class="muted small"><button type="button" id="forgot-password-toggle" class="link-button">Forgot password?</button> Reset it with your recovery code.</p>
+        <p class="muted small">No account yet? <a href="signup.html">Sign up free</a> — everyone starts on Free with 5 checks a month (10 for the first 100 users) and 5 tokens.</p>
+        <p class="muted small">Your session lasts 7 days. After that, log in again. Logging out revokes the session on the server.</p>
+      </div>
+
+      <div id="reset-panel" hidden>
+        <h2>Reset your password</h2>
+        <p class="muted">Enter your account email and the recovery code you saved at sign-up (or generated later from your Account page), then choose a new password of at least 8 characters. Resetting revokes all existing sessions, so you will log in again afterwards.</p>
+        <form id="reset-form" novalidate>
+          <label for="reset-email">Email</label>
+          <input type="email" id="reset-email" placeholder="you@example.com" autocomplete="email" required>
+          <label for="reset-recovery-code">Recovery code</label>
+          <input type="text" id="reset-recovery-code" placeholder="Your recovery code" autocomplete="off" spellcheck="false" required>
+          <label for="reset-new-password">New password</label>
+          <input type="password" id="reset-new-password" placeholder="At least 8 characters" autocomplete="new-password" minlength="8" required>
+          <p class="hint">New password must be at least 8 characters.</p>
+          <div class="captcha-box" id="reset-captcha-box">
+            <button type="button" class="captcha-check" id="reset-captcha-check" aria-pressed="false">
+              <span class="captcha-square" id="reset-captcha-square" aria-hidden="true"></span>
+              <span class="captcha-label" id="reset-captcha-label">I'm not a robot</span>
+              <span class="captcha-brand"><img src="logo.png" alt="" width="22" height="22"><br>PhishGuard<br>Verification</span>
+            </button>
+          </div>
+          <button type="submit" id="reset-submit" style="width:100%">Reset password</button>
+        </form>
+        <div id="reset-error" class="error-box" hidden></div>
+        <div id="reset-success" class="recovery-panel" hidden>
+          <h3>Password reset — save your new recovery code</h3>
+          <p>Your password has been reset and all existing sessions were revoked. <strong>Your new recovery code below is shown only once</strong> — save it somewhere safe; your old code no longer works and you will need the new code to reset your password again.</p>
+          <p><code id="reset-recovery-code-new" class="recovery-code"></code></p>
+          <p>
+            <button type="button" class="btn btn-ghost copy-recovery-btn" data-copy-target="reset-recovery-code-new">Copy recovery code</button>
+            <a class="btn" href="login.html">Log in with your new password</a>
+          </p>
         </div>
-        <button type="submit" id="auth-submit" style="width:100%">Log in</button>
-      </form>
-      <div id="auth-error" class="error-box" hidden></div>
-      <p class="muted small">No account yet? <a href="signup.html">Sign up free</a> — 5 checks a month, 10 if you are one of the first 100 users.</p>
-      <p class="muted small">Your session lasts 7 days. After that, log in again.</p>
+        <p class="muted small"><button type="button" id="back-to-login" class="link-button">Back to log in</button></p>
+      </div>
     </section>
   </main>
 
@@ -54,7 +90,7 @@
       <div><h3>Product</h3><ul><li><a href="scan.html">Scan a URL</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="tokens.html">Tokens</a></li><li><a href="account.html">Account</a></li></ul></div>
       <div><h3>Learn</h3><ul><li><a href="about.html">About</a></li><li><a href="details.html">How it works</a></li><li><a href="login.html">Log in</a></li><li><a href="signup.html">Sign up</a></li></ul></div>
     </div>
-    <div class="wrap"><p class="muted small">Privacy: only the URL you submit is sent for analysis; page content and passwords are never requested. PhishGuard provides a risk assessment, not a guarantee — always verify unexpected requests through official channels.</p></div>
+    <div class="wrap"><p class="muted small">Privacy: URLs you submit are sent to the PhishGuard backend for scoring, and domain information uses RDAP, DNS and SSL lookups for that domain. Your account email, plan, monthly usage and token balance are stored on the server; scan history is saved only in this browser. PhishGuard provides a risk assessment, not a guarantee — always verify unexpected requests through official channels.</p></div>
   </footer>
   <script src="nav.js"></script>
   <script src="app.js"></script>

@@ -16,7 +16,7 @@
       <nav class="main-nav" id="main-nav" aria-label="Main navigation"><a href="index.html" data-nav="index">Home</a><a href="scan.html" data-nav="scan">Scan</a><a href="pricing.html" data-nav="pricing">Pricing</a><a href="tokens.html" data-nav="tokens">Tokens</a><a href="about.html" data-nav="about">About</a><a href="details.html" data-nav="details">Details</a></nav>
       <div class="header-right">
         <div class="backend-status" role="status"><span class="dot" id="backend-dot"></span><span id="backend-status-text">Checking backend…</span></div>
-        <a class="token-chip" href="tokens.html">Tokens: <span id="token-balance-nav">5</span></a>
+        <a class="token-chip" href="tokens.html">Tokens: <span id="token-balance-nav">—</span></a>
         <a id="nav-login" class="btn btn-ghost btn-small" href="login.html">Log in</a>
         <a id="nav-signup" class="btn btn-small" href="signup.html">Sign up</a>
         <a id="nav-account" class="btn btn-ghost btn-small" href="account.html" hidden>Account</a>
@@ -44,7 +44,7 @@
           <a class="btn btn-ghost" href="pricing.html">See pricing</a>
           <a class="btn btn-ghost" href="details.html">How PhishGuard works</a>
         </div>
-        <p class="muted small">Try one: <a href="scan.html?url=https%3A%2F%2Fwww.google.com%2F">google.com — Safe</a> · <a href="scan.html?url=https%3A%2F%2Fbit.ly%2F3example">bit.ly link — Suspicious</a> · <a href="scan.html?url=https%3A%2F%2Fgoog1e-login.com%2F">goog1e-login.com — Phishing</a></p>
+        <p class="muted small">Try one: <a href="scan.html?url=https%3A%2F%2Fwww.google.com%2F">google.com — Safe (0%)</a> · <a href="scan.html?url=https%3A%2F%2Fbit.ly%2F3example">bit.ly link — Phishing (high risk)</a> · <a href="scan.html?url=https%3A%2F%2Fgoog1e-login.com%2F">goog1e-login.com — Phishing</a></p>
       </div>
       <div class="hero-preview" aria-label="Example result">
         <div class="hero-logo-art" aria-hidden="true">
@@ -56,16 +56,16 @@
         <div class="result result-safe">
           <div class="result-top">
             <span class="badge badge-safe">Safe</span>
-            <div class="result-score"><span class="probability">12%</span><span class="muted small">phishing probability</span></div>
+            <div class="result-score"><span class="probability">0%</span><span class="muted small">phishing probability</span></div>
           </div>
-          <div class="risk-bar" aria-hidden="true"><div class="risk-fill" style="width:12%"></div></div>
+          <div class="risk-bar" aria-hidden="true"><div class="risk-fill" style="width:0%"></div></div>
           <p class="result-url">https://www.google.com/</p>
-          <p class="muted small">Illustrative example. Run a live check using the form or the Scan page.</p>
+          <p class="muted small">Example assessment: google.com scores 0% (Safe). Run a live check using the form or the Scan page.</p>
         </div>
         <div class="trust-strip">
           <div class="trust-item"><strong>235,370</strong><span>URLs trained · ExtraTrees</span></div>
           <div class="trust-item"><strong>0.82</strong><span>Accuracy, measured</span></div>
-          <div class="trust-item"><strong>No passwords</strong><span>stored or asked for</span></div>
+          <div class="trust-item"><strong>5 tokens</strong><span>starting balance at sign-up</span></div>
         </div>
       </div>
     </section>
@@ -82,8 +82,8 @@
     <section class="section" aria-label="How PhishGuard works">
       <div class="section-head"><h2>How PhishGuard works</h2><p class="muted">A clear assessment in three steps, with the evidence shown every time.</p></div>
       <div class="grid-3">
-        <div class="feature"><span class="icon-chip green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/><path d="M8 10.5h5M10.5 8v5"/></svg></span><h3>1. Create a free account</h3><p class="muted">Free gives you 5 checks a month — 10 if you are one of the first 100 users.</p></div>
-        <div class="feature"><span class="icon-chip amber" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.2" r="1.4"/></svg></span><h3>2. Paste a link</h3><p class="muted">Only the URL text leaves this page, with your login token. Nothing else is sent.</p></div>
+        <div class="feature"><span class="icon-chip green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/><path d="M8 10.5h5M10.5 8v5"/></svg></span><h3>1. Create a free account</h3><p class="muted">Everyone starts on Free: 5 checks a month — 10 if you are one of the first 100 users — plus a starting balance of 5 tokens.</p></div>
+        <div class="feature"><span class="icon-chip amber" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.2" r="1.4"/></svg></span><h3>2. Paste a link</h3><p class="muted">The URL you submit is sent to the PhishGuard backend for scoring. Domain information then uses RDAP, DNS and SSL lookups for that domain.</p></div>
         <div class="feature"><span class="icon-chip green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l9 4.7-9 4.7-9-4.7 9-4.7z"/><path d="M3.5 12.8l8.5 4.4 8.5-4.4"/><path d="M3.5 17l8.5 4.4 8.5-4.4"/></svg></span><h3>3. Get a clear answer</h3><p class="muted">Safe, Suspicious, or Phishing — with a percentage, the reasons, and domain information: how old the domain is, who registered it, its IP address and SSL certificate.</p></div>
       </div>
       <p><a href="details.html">Read the full details — dataset, features and measured results →</a></p>
@@ -99,13 +99,14 @@
     </section>
 
     <section class="section" aria-label="Pricing preview">
-      <div class="section-head"><h2>Simple pricing</h2><p class="muted">Monthly URL checks. Usage resets on the 1st of every month. The first 100 users get double limits.</p></div>
+      <div class="section-head"><h2>Simple pricing</h2><p class="muted">Monthly URL checks. Usage resets on the 1st of every month. The first 100 users get double limits. Everyone starts on Free and upgrades with tokens.</p></div>
+      <div id="plan-message" class="notice-box" hidden></div>
       <div class="plan-grid">
-        <div class="plan-card" data-plan-card="free"><h3>Free</h3><p class="plan-limit"><strong>5</strong> checks / month</p><p class="muted small">Early Bird: <strong>10</strong> / month</p><p class="muted small">For trying PhishGuard out.</p><a class="btn btn-ghost plan-btn" href="signup.html?plan=free">Start free</a></div>
-        <div class="plan-card plan-popular" data-plan-card="pro"><span class="popular-tag">MOST POPULAR</span><h3>Pro</h3><p class="plan-limit"><strong>100</strong> checks / month</p><p class="muted small">Early Bird: <strong>200</strong> / month</p><p class="muted small">For regular, everyday use.</p><a class="btn plan-btn" href="signup.html?plan=pro">Choose Pro</a></div>
-        <div class="plan-card" data-plan-card="premium"><h3>Premium</h3><p class="plan-limit"><strong>1,000</strong> checks / month</p><p class="muted small">Early Bird: <strong>2,000</strong> / month</p><p class="muted small">For heavy use and teams.</p><a class="btn btn-ghost plan-btn" href="signup.html?plan=premium">Choose Premium</a></div>
+        <div class="plan-card" data-plan-card="free"><h3>Free</h3><p class="plan-limit"><strong>5</strong> checks / month</p><p class="muted small">Early Bird: <strong>10</strong> / month</p><p class="muted small">For trying PhishGuard out.</p><p class="plan-cost">Everyone starts here · 5 tokens at sign-up</p><p class="current-plan-tag muted small" hidden><strong>Current plan</strong></p><a class="btn btn-ghost plan-btn" data-plan="free" href="signup.html">Start free — everyone starts on Free</a></div>
+        <div class="plan-card plan-popular" data-plan-card="pro"><span class="popular-tag">MOST POPULAR</span><h3>Pro</h3><p class="plan-limit"><strong>100</strong> checks / month</p><p class="muted small">Early Bird: <strong>200</strong> / month</p><p class="muted small">For regular, everyday use.</p><p class="plan-cost">Upgrade: 20 tokens</p><p class="current-plan-tag muted small" hidden><strong>Current plan</strong></p><a class="btn plan-btn" data-plan="pro" href="signup.html">Sign up, then upgrade — 20 tokens</a></div>
+        <div class="plan-card" data-plan-card="premium"><h3>Premium</h3><p class="plan-limit"><strong>1,000</strong> checks / month</p><p class="muted small">Early Bird: <strong>2,000</strong> / month</p><p class="muted small">For heavy use and teams.</p><p class="plan-cost">Upgrade: 50 tokens (30 from Pro)</p><p class="current-plan-tag muted small" hidden><strong>Current plan</strong></p><a class="btn btn-ghost plan-btn" data-plan="premium" href="signup.html">Sign up, then upgrade — 50 tokens</a></div>
       </div>
-      <p class="muted small">Plan changes are currently complimentary while billing is being introduced — no payment is taken. <a href="pricing.html">Full pricing →</a></p>
+      <p class="muted small">Billing is not active and no real payment is taken. Upgrades are paid with tokens: claim 10 complimentary tokens once every 7 days on the <a href="tokens.html">Tokens page</a>. Downgrades are free. <a href="pricing.html">Full pricing →</a></p>
     </section>
   </main>
 
@@ -115,7 +116,7 @@
       <div><h3>Product</h3><ul><li><a href="scan.html">Scan a URL</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="tokens.html">Tokens</a></li><li><a href="account.html">Account</a></li></ul></div>
       <div><h3>Learn</h3><ul><li><a href="about.html">About</a></li><li><a href="details.html">How PhishGuard works</a></li><li><a href="login.html">Log in</a></li><li><a href="signup.html">Sign up</a></li></ul></div>
     </div>
-    <div class="wrap"><p class="muted small">Privacy: only the URL you submit is sent for analysis; page content and passwords are never requested. PhishGuard provides a risk assessment, not a guarantee — always verify unexpected requests through official channels.</p></div>
+    <div class="wrap"><p class="muted small">Privacy: URLs you submit are sent to the PhishGuard backend for scoring, and domain information uses RDAP, DNS and SSL lookups for that domain. Your account email, plan, monthly usage and token balance are stored on the server; scan history is saved only in this browser. PhishGuard provides a risk assessment, not a guarantee — always verify unexpected requests through official channels.</p></div>
   </footer>
   <script src="nav.js"></script>
   <script src="app.js"></script>

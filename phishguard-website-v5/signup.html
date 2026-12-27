@@ -16,7 +16,7 @@
       <nav class="main-nav" id="main-nav" aria-label="Main navigation"><a href="index.html" data-nav="index">Home</a><a href="scan.html" data-nav="scan">Scan</a><a href="pricing.html" data-nav="pricing">Pricing</a><a href="tokens.html" data-nav="tokens">Tokens</a><a href="about.html" data-nav="about">About</a><a href="details.html" data-nav="details">Details</a></nav>
       <div class="header-right">
         <div class="backend-status" role="status"><span class="dot" id="backend-dot"></span><span id="backend-status-text">Checking backend…</span></div>
-        <a class="token-chip" href="tokens.html">Tokens: <span id="token-balance-nav">5</span></a>
+        <a class="token-chip" href="tokens.html">Tokens: <span id="token-balance-nav">—</span></a>
         <a id="nav-login" class="btn btn-ghost btn-small" href="login.html">Log in</a>
         <a id="nav-signup" class="btn btn-small" href="signup.html">Sign up</a>
         <a id="nav-account" class="btn btn-ghost btn-small" href="account.html" hidden>Account</a>
@@ -26,21 +26,16 @@
   </header>
 
   <main class="wrap">
-    <div class="page-head"><h1>Create your free account</h1><p>Free: 5 checks a month. The first 100 users get <strong>double</strong> — Free 10, Pro 200, Premium 2,000 a month. You also get a 5-token welcome bonus.</p></div>
+    <div class="page-head"><h1>Create your free account</h1><p>Everyone starts on Free: 5 checks a month (10 for the first 100 users) and a starting balance of 5 tokens. Upgrade later with tokens — Pro 20 tokens, Premium 50 tokens — and claim 10 complimentary tokens once every 7 days. Billing is not active and no real payment is taken.</p></div>
     <section class="card" style="max-width:560px" aria-label="Sign up">
       <form id="auth-form" data-mode="signup" novalidate>
         <label for="auth-email">Email</label>
         <input type="email" id="auth-email" placeholder="you@example.com" autocomplete="email" required>
         <label for="auth-password">Password</label>
-        <input type="password" id="auth-password" placeholder="At least 6 characters" autocomplete="new-password" required>
-        <div id="signup-plan-row">
-          <label>Choose a plan</label>
-          <div class="plan-radio-row">
-            <label class="plan-radio"><input type="radio" name="plan" value="free" checked> Free — 5/mo</label>
-            <label class="plan-radio"><input type="radio" name="plan" value="pro"> Pro — 100/mo</label>
-            <label class="plan-radio"><input type="radio" name="plan" value="premium"> Premium — 1,000/mo</label>
-          </div>
-          <p class="hint">No payment is taken while billing is being introduced. The first 100 users receive double limits.</p>
+        <input type="password" id="auth-password" placeholder="At least 8 characters" autocomplete="new-password" minlength="8" required>
+        <p class="hint">Password must be at least 8 characters.</p>
+        <div class="notice-box">
+          <strong>Everyone starts on Free.</strong> There is no plan to choose at sign-up. After creating your account you can upgrade with tokens (Pro 20, Premium 50) from the Pricing or Account page.
         </div>
         <div class="captcha-box" id="captcha-box">
           <button type="button" class="captcha-check" id="captcha-check" aria-pressed="false">
@@ -51,8 +46,18 @@
         </div>
         <button type="submit" id="auth-submit" style="width:100%">Sign up</button>
       </form>
+      <div id="recovery-panel" class="recovery-panel" hidden>
+        <h2>Save your recovery code</h2>
+        <p><strong>This code is shown only once.</strong> Save it somewhere safe — you will need it to reset your password if you forget it. We cannot show it again; you can generate a new one later from your Account page, which replaces this code.</p>
+        <p><code id="signup-recovery-code" class="recovery-code"></code></p>
+        <p>
+          <button type="button" class="btn btn-ghost copy-recovery-btn" data-copy-target="signup-recovery-code">Copy recovery code</button>
+          <button type="button" id="recovery-continue" class="btn">I have saved it — continue</button>
+        </p>
+      </div>
       <div id="auth-error" class="error-box" hidden></div>
       <p class="muted small">Already have an account? <a href="login.html">Log in</a>.</p>
+      <p class="muted small">Your account email, plan, monthly usage and token balance are stored on the server.</p>
     </section>
   </main>
 
@@ -62,7 +67,7 @@
       <div><h3>Product</h3><ul><li><a href="scan.html">Scan a URL</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="tokens.html">Tokens</a></li><li><a href="account.html">Account</a></li></ul></div>
       <div><h3>Learn</h3><ul><li><a href="about.html">About</a></li><li><a href="details.html">How it works</a></li><li><a href="login.html">Log in</a></li><li><a href="signup.html">Sign up</a></li></ul></div>
     </div>
-    <div class="wrap"><p class="muted small">Privacy: only the URL you submit is sent for analysis; page content and passwords are never requested. PhishGuard provides a risk assessment, not a guarantee — always verify unexpected requests through official channels.</p></div>
+    <div class="wrap"><p class="muted small">Privacy: URLs you submit are sent to the PhishGuard backend for scoring, and domain information uses RDAP, DNS and SSL lookups for that domain. Your account email, plan, monthly usage and token balance are stored on the server; scan history is saved only in this browser. PhishGuard provides a risk assessment, not a guarantee — always verify unexpected requests through official channels.</p></div>
   </footer>
   <script src="nav.js"></script>
   <script src="app.js"></script>

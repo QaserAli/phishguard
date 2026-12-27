@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tokens — PhishGuard</title>
-  <meta name="description" content="PhishGuard tokens: 1 token = 1 extra URL scan beyond your monthly limit. See your balance and get token packs.">
+  <meta name="description" content="PhishGuard tokens: 1 token = 1 extra URL scan. Claim 10 complimentary tokens once every 7 days. Your balance is stored on the server.">
   <link rel="icon" type="image/png" href="logo.png">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -16,7 +16,7 @@
       <nav class="main-nav" id="main-nav" aria-label="Main navigation"><a href="index.html" data-nav="index">Home</a><a href="scan.html" data-nav="scan">Scan</a><a href="pricing.html" data-nav="pricing">Pricing</a><a href="tokens.html" data-nav="tokens">Tokens</a><a href="about.html" data-nav="about">About</a><a href="details.html" data-nav="details">Details</a></nav>
       <div class="header-right">
         <div class="backend-status" role="status"><span class="dot" id="backend-dot"></span><span id="backend-status-text">Checking backend…</span></div>
-        <a class="token-chip" href="tokens.html">Tokens: <span id="token-balance-nav">5</span></a>
+        <a class="token-chip" href="tokens.html">Tokens: <span id="token-balance-nav">—</span></a>
         <a id="nav-login" class="btn btn-ghost btn-small" href="login.html">Log in</a>
         <a id="nav-signup" class="btn btn-small" href="signup.html">Sign up</a>
         <a id="nav-account" class="btn btn-ghost btn-small" href="account.html" hidden>Account</a>
@@ -28,40 +28,36 @@
   <main class="wrap">
     <div class="page-head">
       <h1>Tokens</h1>
-      <p><strong>1 token = 1 extra scan.</strong> Tokens are for when you need one more check and do not want to use a monthly check or upgrade your plan.</p>
+      <p><strong>1 token = 1 extra scan.</strong> Tokens are for when you need one more check and do not want to use a monthly check — and for upgrading your plan. Your token balance is stored on the server, not in this browser.</p>
     </div>
 
     <section class="card" aria-label="Your token balance">
       <h2>Your balance</h2>
-      <p><span id="token-balance" class="token-balance">5</span> <span class="muted">tokens</span></p>
-      <p class="muted">Every new visitor gets a 5-token welcome bonus. Your balance is saved in this browser (localStorage) — it is not stored on the backend yet.</p>
+      <p><span id="token-balance" class="token-balance">—</span> <span class="muted">tokens</span></p>
+      <div id="tokens-login-prompt" class="notice-box">
+        <strong>Log in to see your balance.</strong> Token balances belong to your account and are stored on the server. <a href="login.html">Log in</a> or <a href="signup.html">sign up free</a> — everyone starts on Free with 5 tokens.
+      </div>
+      <p class="muted">New accounts start with 5 tokens. On the Scan page, tick “Pay with 1 token instead of a monthly check” and 1 token is deducted on the server for that scan; at 0 tokens, token scans are blocked.</p>
       <p><a class="btn" href="scan.html">Use a token to scan →</a></p>
-      <p class="muted small">On the Scan page, tick “Pay with 1 token instead of a monthly check”. The token is spent only after a successful check.</p>
     </section>
 
-    <section aria-label="Token packs">
-      <div class="section-head"><h2>Get more tokens</h2><p class="muted">Token packs are currently complimentary while billing is being introduced. Selecting a pack adds the tokens to your balance straight away.</p></div>
-      <div class="plan-grid">
-        <div class="plan-card"><span class="icon-chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M15 9.2c-.6-1-1.7-1.4-3-1.4-1.7 0-3 .9-3 2.1 0 2.9 6 1.5 6 4.2 0 1.2-1.3 2.1-3 2.1-1.4 0-2.6-.6-3.2-1.6"/></svg></span><h3>10 tokens</h3><p class="plan-limit"><strong>10</strong> extra scans</p><p class="muted small">For a few extra checks.</p><button type="button" class="token-pack plan-btn btn-ghost" data-tokens="10">Get 10 tokens</button></div>
-        <div class="plan-card plan-popular"><span class="popular-tag">MOST POPULAR</span><span class="icon-chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2.5L4.5 13.5H11L9.8 21.5l8.7-11H12L13 2.5z"/></svg></span><h3>50 tokens</h3><p class="plan-limit"><strong>50</strong> extra scans</p><p class="muted small">For a busy week of checking.</p><button type="button" class="token-pack plan-btn" data-tokens="50">Get 50 tokens</button></div>
-        <div class="plan-card"><span class="icon-chip amber" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17.5h16M4.5 17.5L3.5 8l5 3.6L12 5l3.5 6.6 5-3.6-1 9.5z"/></svg></span><h3>100 tokens</h3><p class="plan-limit"><strong>100</strong> extra scans</p><p class="muted small">For heavy use.</p><button type="button" class="token-pack plan-btn btn-ghost" data-tokens="100">Get 100 tokens</button></div>
-      </div>
+    <section class="card" aria-label="Claim complimentary tokens">
+      <h2>Claim complimentary tokens</h2>
+      <p class="muted">Billing is not active and no real payment is taken. Instead, every account can claim <strong>10 complimentary tokens once every 7 days</strong>.</p>
+      <p><button type="button" id="claim-tokens" class="btn" disabled>Claim 10 complimentary tokens</button></p>
+      <div id="claim-message" class="notice-box" hidden></div>
+      <p class="muted small">If you have already claimed in the last 7 days, you will be told when you can claim again.</p>
     </section>
 
     <section class="card" aria-label="How tokens work">
       <h2>How tokens work</h2>
       <ol class="steps">
-        <li><strong>Monthly checks come first.</strong> Your plan gives you Free 5, Pro 100, or Premium 1,000 checks a month (double for the first 100 users).</li>
-        <li><strong>Tokens are extra.</strong> Tick “Pay with 1 token” on the Scan page to spend 1 token for that check instead of a monthly check.</li>
-        <li><strong>Tokens do not expire</strong> and are held in your browser; token scans are not counted toward your monthly allowance.</li>
+        <li><strong>Monthly checks come first.</strong> Your plan gives you Free 5, Pro 100, or Premium 1,000 checks a month (double for the first 100 users). Everyone starts on Free.</li>
+        <li><strong>Extra scans:</strong> tick “Pay with 1 token” on the Scan page to spend 1 token for that check instead of a monthly check. The token is deducted on the server and the scan does not count toward your monthly limit.</li>
+        <li><strong>Plan upgrades:</strong> Pro costs 20 tokens, Premium costs 50 tokens, and upgrading from Pro to Premium costs the 30-token difference. Downgrades are free. You are asked to confirm before tokens are spent, and an upgrade is blocked if your balance is too low.</li>
+        <li><strong>Getting tokens:</strong> 5 tokens at sign-up, then claim 10 complimentary tokens once every 7 days above. Billing is not active, so there is no real payment.</li>
       </ol>
-      <h3>Honest limit — please read</h3>
-      <p class="muted">A token scan is not counted toward the monthly limit: tick “Pay with 1 token” on the Scan page and the backend skips the 429 limit gate and does <em>not</em> count that check toward your monthly limit. The token is spent only after a successful check. This needs Backend v3.1 — against the older Backend v3 a token check still counts and still gets 429 at the limit.</p>
-    </section>
-
-    <section class="card" aria-label="Token history">
-      <h2>Token history</h2>
-      <ul id="token-history-list" class="history"><li class="muted">No token activity yet. Your welcome bonus is 5 tokens.</li></ul>
+      <p class="muted small">Your balance, plan and monthly usage are stored on the server and enforced there. Scan history is saved only in this browser.</p>
     </section>
   </main>
 
@@ -71,7 +67,7 @@
       <div><h3>Product</h3><ul><li><a href="scan.html">Scan a URL</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="tokens.html">Tokens</a></li><li><a href="account.html">Account</a></li></ul></div>
       <div><h3>Learn</h3><ul><li><a href="about.html">About</a></li><li><a href="details.html">How it works</a></li><li><a href="login.html">Log in</a></li><li><a href="signup.html">Sign up</a></li></ul></div>
     </div>
-    <div class="wrap"><p class="muted small">Privacy: only the URL you submit is sent for analysis; page content and passwords are never requested. PhishGuard provides a risk assessment, not a guarantee — always verify unexpected requests through official channels.</p></div>
+    <div class="wrap"><p class="muted small">Privacy: URLs you submit are sent to the PhishGuard backend for scoring, and domain information uses RDAP, DNS and SSL lookups for that domain. Your account email, plan, monthly usage and token balance are stored on the server; scan history is saved only in this browser. PhishGuard provides a risk assessment, not a guarantee — always verify unexpected requests through official channels.</p></div>
   </footer>
   <script src="nav.js"></script>
   <script src="app.js"></script>
