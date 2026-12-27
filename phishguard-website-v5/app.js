@@ -35,7 +35,7 @@
  * Change API_BASE_URL here if the backend runs on another host/port.
  */
 
-var API_BASE_URL = 'http://127.0.0.1:8000';
+var API_BASE_URL = 'https://phishguard-production-59e06653.up.railway.app';
 var TOKEN_KEY = 'phishguard_token';
 var TOKENS_KEY = 'phishguard_tokens';
 var TOKEN_HISTORY_KEY = 'phishguard_token_history';
@@ -392,7 +392,7 @@ if (typeof document !== 'undefined') {
           showResult(data, url, useToken);
           if (data.usage && currentUser) { currentUser.used_this_month = data.usage.used; currentUser.remaining_this_month = data.usage.remaining; updateUsage(currentUser); }
         } catch (e) {
-          if (e.kind === 'offline') showError('<strong>Backend offline.</strong> Start Backend v3.1 first, check <code>http://127.0.0.1:8000/health</code> says healthy, and try again. No verdict is shown when the backend is offline.');
+          if (e.kind === 'offline') showError('<strong>Backend offline.</strong> Start Backend v3.1 first, check <code>https://phishguard-production-59e06653.up.railway.app/health</code> says healthy, and try again. No verdict is shown when the backend is offline.');
           else if (e.kind === 'no-token' || e.kind === 'unauthorized') { logOut('Your session ended — please log in again.'); showError('<strong>Log in again.</strong> Your session ended or your token was not accepted.'); }
           else if (e.kind === 'limit') { showError('<strong>Monthly limit reached.</strong> ' + escapeHtml(e.message) + '<br>Tick "Pay with 1 token" on this page to keep checking with a Token (needs Backend v3.1), or upgrade on the <a href="pricing.html">Pricing page</a>, or wait for next month.'); refreshMe(); }
           else if (e.kind === 'invalid') showError('That URL was rejected by the backend. Check the spelling and try again.');
