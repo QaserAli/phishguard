@@ -19,6 +19,7 @@
         <a id="nav-tokens" class="token-chip" href="tokens.html" hidden>Tokens: <span id="token-balance-nav">—</span></a>
         <a id="nav-login" class="btn btn-ghost btn-small" href="login.html">Log in</a>
         <a id="nav-signup" class="btn btn-small" href="signup.html">Sign up</a>
+        <a id="nav-admin" class="btn btn-ghost btn-small" href="admin.html" hidden>Admin</a>
         <a id="nav-account" class="btn btn-ghost btn-small" href="account.html" hidden>Account</a>
         <button id="nav-logout" class="btn btn-ghost btn-small logout-btn" type="button" hidden>Log out</button>
       </div>
@@ -98,7 +99,7 @@
         <tr><th>Plans &amp; tokens</th><td>Everyone starts on Free with a token balance of 5. Token balance, plan and monthly usage are stored and enforced on the server: 1 token = 1 extra scan (deducted server-side, blocked at 0 tokens), Pro upgrade 20 tokens, Premium 50 tokens, Pro to Premium 30 tokens, downgrades free. Claim 10 complimentary tokens once every 7 days; claiming sooner is refused with a cooldown. Billing is not active and no real payment is taken.</td></tr>
         <tr><th>Rate limits</th><td>Monthly plan limits (Free 5, Pro 100, Premium 1,000; double for the first 100 users) are enforced by the backend, as is the 7-day token-claim cooldown. Sign-up, login and password reset require the one-click “I'm not a robot” verification, and passwords must be at least 8 characters.</td></tr>
         <tr><th>Recovery</th><td>Sign-up shows a recovery code once — save it. It resets your password from the login page, which revokes all existing sessions and shows a new recovery code once. You can also generate a new code from your Account page; the old code then stops working. Logging out revokes your session on the server.</td></tr>
-        <tr><th>Privacy</th><td>URLs you submit are sent to the PhishGuard backend for scoring; domain information uses RDAP, DNS and SSL lookups for that domain. Your account email, plan, monthly usage and token balance are stored on the server. Scan history is saved only in this browser (up to 20 entries) and is not stored on the server.</td></tr>
+        <tr><th>Privacy</th><td>URLs you submit are sent to the PhishGuard backend for scoring; domain information uses RDAP, DNS and SSL lookups for that domain. Your account email, plan, monthly usage and token balance are stored on the server. Your full scan history is saved only in this browser (up to 20 entries). For admin activity the server logs only the checked domain, verdict, score, source (website/extension) and time of each successful scan, plus your last login time — the full URL path and query are never stored in that log.</td></tr>
       </table>
     </section>
 
@@ -121,7 +122,7 @@
       <div><h3>Product</h3><ul><li><a href="scan.html">Scan a URL</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="tokens.html">Tokens</a></li><li><a href="account.html">Account</a></li></ul></div>
       <div><h3>Learn</h3><ul><li><a href="about.html">About</a></li><li><a href="details.html">How it works</a></li><li><a href="login.html">Log in</a></li><li><a href="signup.html">Sign up</a></li></ul></div>
     </div>
-    <div class="wrap"><p class="muted small">Privacy: URLs you submit are sent to the PhishGuard backend for scoring, and domain information uses RDAP, DNS and SSL lookups for that domain. Your account email, plan, monthly usage and token balance are stored on the server; scan history is saved only in this browser. PhishGuard provides a risk assessment, not a guarantee — always verify unexpected requests through official channels.</p></div>
+    <div class="wrap"><p class="muted small">Privacy: URLs you submit are sent to the PhishGuard backend for scoring, and domain information uses RDAP, DNS and SSL lookups for that domain. Your account email, plan, monthly usage and token balance are stored on the server. Your full scan history is saved only in this browser; the server logs only the checked domain, verdict, score, source and time for admin activity — never the full URL path or query. PhishGuard provides a risk assessment, not a guarantee — always verify unexpected requests through official channels.</p></div>
   </footer>
   <script src="nav.js"></script>
   <script src="app.js"></script>

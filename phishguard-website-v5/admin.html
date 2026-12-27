@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin — PhishGuard</title>
+  <meta name="description" content="PhishGuard admin dashboard: users, last login and recent scan activity.">
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html"><span class="shield" aria-hidden="true"><img src="logo.png" alt=""></span><span><span class="brand-name">Phish<span class="brand-accent">Guard</span></span><br><span class="brand-tag">Link safety, explained clearly.</span></span></a>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Open menu" aria-expanded="false">☰</button>
+      <nav class="main-nav" id="main-nav" aria-label="Main navigation"><a href="index.html" data-nav="index">Home</a><a href="scan.html" data-nav="scan">Scan</a><a href="pricing.html" data-nav="pricing">Pricing</a><a href="tokens.html" data-nav="tokens">Tokens</a><a href="about.html" data-nav="about">About</a><a href="details.html" data-nav="details">Details</a></nav>
+      <div class="header-right">
+        <div class="backend-status" role="status"><span class="dot" id="backend-dot"></span><span id="backend-status-text">Checking backend…</span></div>
+        <a id="nav-tokens" class="token-chip" href="tokens.html" hidden>Tokens: <span id="token-balance-nav">—</span></a>
+        <a id="nav-login" class="btn btn-ghost btn-small" href="login.html">Log in</a>
+        <a id="nav-signup" class="btn btn-small" href="signup.html">Sign up</a>
+        <a id="nav-admin" class="btn btn-ghost btn-small" href="admin.html" hidden>Admin</a>
+        <a id="nav-account" class="btn btn-ghost btn-small" href="account.html" hidden>Account</a>
+        <button id="nav-logout" class="btn btn-ghost btn-small logout-btn" type="button" hidden>Log out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap dashboard">
+    <div class="page-head">
+      <h1>Admin dashboard</h1>
+      <p>Kaun sign up hua, kis ne login kiya aur kis ne kya check kiya — sirf admin ke liye. Activity mein sirf domain dikhta hai, poora URL nahi.</p>
+    </div>
+
+    <section class="card" aria-label="Admin overview">
+      <p id="admin-loading" class="muted">Admin data load ho raha hai…</p>
+      <div id="admin-error" class="error-box" hidden></div>
+      <div id="admin-content" hidden>
+        <div class="grid-4">
+          <div class="stat"><strong id="admin-total-users">—</strong><span>Total users</span></div>
+          <div class="stat"><strong id="admin-scans-month">—</strong><span>Scans this month</span></div>
+          <div class="stat"><strong id="admin-scans-total">—</strong><span>Scans total</span></div>
+          <div class="stat"><strong id="admin-month">—</strong><span>Current month</span></div>
+        </div>
+
+        <h2>Users</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Email</th><th>Plan</th><th>Tokens</th><th>Scans this month</th><th>Scans total</th><th>Last login</th><th>Signed up</th></tr></thead>
+            <tbody id="admin-users-body"><tr><td colspan="7" class="muted">Loading…</td></tr></tbody>
+          </table>
+        </div>
+
+        <h2>Recent scan activity</h2>
+        <p class="muted small">Latest 100 scans — sirf checked domain, verdict, score, source aur time. Full URL path/query save nahi hota.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Email</th><th>Domain</th><th>Verdict</th><th>Score</th><th>Source</th><th>When</th></tr></thead>
+            <tbody id="admin-activity-body"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div><h3>PhishGuard</h3><p class="muted small">A phishing URL detector that gives a clear, explainable answer for any website: Safe, Suspicious, or Phishing.</p></div>
+      <div><h3>Product</h3><ul><li><a href="scan.html">Scan a URL</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="tokens.html">Tokens</a></li><li><a href="account.html">Account</a></li></ul></div>
+      <div><h3>Learn</h3><ul><li><a href="about.html">About</a></li><li><a href="details.html">How it works</a></li><li><a href="login.html">Log in</a></li><li><a href="signup.html">Sign up</a></li></ul></div>
+    </div>
+    <div class="wrap"><p class="muted small">Privacy: URLs you submit are sent to the PhishGuard backend for scoring, and domain information uses RDAP, DNS and SSL lookups for that domain. Your account email, plan, monthly usage and token balance are stored on the server. Your full scan history is saved only in this browser; the server logs only the checked domain, verdict, score, source and time for admin activity — never the full URL path or query. PhishGuard provides a risk assessment, not a guarantee — always verify unexpected requests through official channels.</p></div>
+  </footer>
+  <script src="nav.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

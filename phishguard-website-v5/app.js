@@ -6,7 +6,7 @@
  *  GET /auth/me (Bearer) -> {user} (user includes token_balance)
  *  POST /auth/plan (Bearer) {plan} -> {user}; upgrades cost tokens
  *    (Pro 20, Premium 50, Pro->Premium 30), downgrades free, 400 if insufficient.
- *  POST /predict (Bearer) {url,use_token} -> verdict+usage+token_balance;
+ *  POST /predict (Bearer) {url,use_token,source:'website'} -> verdict+usage+token_balance;
  *    use_token deducts 1 server-side, 400 at 0 tokens.
  *  POST /tokens/claim (Bearer) -> {token_balance,claimed,next_claim_at};
  *    10 complimentary tokens once/7 days, 429 cooldown.
@@ -64,12 +64,13 @@ async function generateRecoveryCode(token){var r=await fetch(API_BASE_URL+'/auth
 async function resetPassword(email,recoveryCode,newPassword,captcha){var r=await fetch(API_BASE_URL+'/auth/reset-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email,recovery_code:recoveryCode,new_password:newPassword,captcha_id:captcha?captcha.id:'',captcha_answer:captcha?captcha.answer:''})});if(!r.ok){var e=await apiError(r);e.kind=r.status===422?'invalid':'http';throw e;}return r.json();}
 async function predictUrl(url,token,useToken){
   if(!token){var n=new Error('Log in first to check URLs.');n.kind='no-token';throw n;}
-  var r;try{r=await fetch(API_BASE_URL+'/predict',{method:'POST',headers:authHeaders(token),body:JSON.stringify({url:url,use_token:!!useToken})});}
+  var r;try{r=await fetch(API_BASE_URL+'/predict',{method:'POST',headers:authHeaders(token),body:JSON.stringify({url:url,use_token:!!useToken,source:'website'})});}
   catch(e){var o=new Error('Backend is offline — could not reach '+API_BASE_URL);o.kind='offline';throw o;}
   if(!r.ok){var err=await apiError(r);err.kind=r.status===401?'unauthorized':r.status===429?'limit':r.status===400&&/token/i.test(err.message)?'insufficient-tokens':(r.status===400||r.status===422)?'invalid':r.status===503?'model':'http';throw err;}
   return r.json();
 }
 async function fetchDomainInfo(url,token){var r=await fetch(API_BASE_URL+'/domain-info',{method:'POST',headers:authHeaders(token),body:JSON.stringify({url:url})});if(!r.ok)throw new Error('Domain info HTTP '+r.status);return r.json();}
+async function fetchAdminOverview(token){var r=await fetch(API_BASE_URL+'/admin/overview',{headers:authHeaders(token)});if(!r.ok)throw await apiError(r);return r.json();}
 async function checkBackendHealth(){
   try{var r=await fetch(API_BASE_URL+'/health');if(!r.ok)return{online:false};var d=await r.json();
     return{online:d.status==='healthy'||d.status==='ok',status:d.status||null,modelLoaded:!!d.model_loaded,modelVersion:d.model_version||null};}
@@ -124,7 +125,7 @@ document.addEventListener('DOMContentLoaded',function(){
   function setLoggedInUI(user){
     var loggedIn=!!user;
     ['nav-login','nav-signup'].forEach(function(id){var el=$(id);if(el)el.hidden=loggedIn;});
-    ['nav-account','nav-logout','nav-tokens'].forEach(function(id){var el=$(id);if(el)el.hidden=!loggedIn;});
+    ['nav-account','nav-logout','nav-tokens','nav-admin'].forEach(function(id){var el=$(id);if(el)el.hidden=!loggedIn;});
     var chip=$('account-chip');if(chip)chip.hidden=!loggedIn;
     if(user){
       ['account-email','usage-email'].forEach(function(id){var el=$(id);if(el)el.textContent=user.email;});
@@ -460,9 +461,51 @@ document.addEventListener('DOMContentLoaded',function(){
     if(q.get('url')){input.value=q.get('url');runCheck(q.get('url'));}
     if(!getToken()&&loginRequired)loginRequired.hidden=false;
   }
+
+  if(page==='admin'){
+    var adminLoading=$('admin-loading'),adminError=$('admin-error'),adminContent=$('admin-content');
+    var showAdminError=function(html){if(adminLoading)adminLoading.hidden=true;if(adminContent)adminContent.hidden=true;if(adminError){adminError.innerHTML=html;adminError.hidden=false;}};
+    var fmtDate=function(v){if(!v)return '—';var d=new Date(v);return isNaN(d.getTime())?String(v):d.toLocaleString();};
+    var verdictBadge=function(v){var css=v==='Phishing'?'phishing':v==='Suspicious'?'suspicious':'safe';return '<span class="badge badge-'+css+' admin-badge">'+escapeHtml(v||'—')+'</span>';};
+    var adminToken=getToken();
+    if(!adminToken){
+      showAdminError('<strong>Log in first.</strong> Admin dashboard dekhne ke liye pehle <a href="login.html">log in</a> karo.');
+    }else{
+      fetchAdminOverview(adminToken).then(function(data){
+        if(adminLoading)adminLoading.hidden=true;
+        if(adminError)adminError.hidden=true;
+        if(adminContent)adminContent.hidden=false;
+        var totals=data.totals||{};
+        var setText=function(id,v){var el=$(id);if(el)el.textContent=(v===undefined||v===null)?'—':String(v);};
+        setText('admin-total-users',totals.users);
+        setText('admin-scans-month',totals.scans_this_month);
+        setText('admin-scans-total',totals.scans_total);
+        setText('admin-month',data.month);
+        var usersBody=$('admin-users-body');
+        if(usersBody){
+          var users=data.users||[];
+          usersBody.innerHTML=users.length?users.map(function(u){
+            return '<tr><td>'+escapeHtml(u.email)+'</td><td>'+escapeHtml(planName(u.plan))+(u.is_early_bird?' (Early Bird)':'')+'</td><td>'+escapeHtml(u.token_balance)+'</td><td>'+escapeHtml(u.scans_this_month)+'</td><td>'+escapeHtml(u.scans_total)+'</td><td>'+escapeHtml(fmtDate(u.last_login_at))+'</td><td>'+escapeHtml(fmtDate(u.created_at))+'</td></tr>';
+          }).join(''):'<tr><td colspan="7" class="muted">Abhi koi user nahi hai.</td></tr>';
+        }
+        var actBody=$('admin-activity-body');
+        if(actBody){
+          var acts=data.recent_activity||[];
+          actBody.innerHTML=acts.length?acts.map(function(a){
+            var pct=(typeof a.score==='number')?Math.round(a.score*100)+'%':'—';
+            return '<tr><td>'+escapeHtml(a.email)+'</td><td>'+escapeHtml(a.domain)+'</td><td>'+verdictBadge(a.verdict)+'</td><td>'+escapeHtml(pct)+'</td><td>'+escapeHtml(a.source)+'</td><td>'+escapeHtml(fmtDate(a.created_at))+'</td></tr>';
+          }).join(''):'<tr><td colspan="6" class="muted">Abhi koi scan activity nahi hai.</td></tr>';
+        }
+      }).catch(function(e){
+        if(e&&e.status===403)showAdminError('<strong>admin access nahi hai.</strong> Ye dashboard sirf admin account ke liye hai. Agar tum admin ho to usi email se log in karo jo server par admin set hai.');
+        else if(e&&e.status===401)showAdminError('<strong>Log in again.</strong> Session khatam ho gaya hai — <a href="login.html">dobara log in</a> karo.');
+        else showAdminError('<strong>Admin data load nahi ho saka.</strong> '+escapeHtml((e&&e.message)||'Backend se rabta nahi ho saka.')+' Thodi dair baad dobara try karo.');
+      });
+    }
+  }
   renderTokens();renderHistory();checkBackendHealth().then(setStatus);refreshMe();
 });
 }
 if(typeof module!=='undefined'&&module.exports){
-  module.exports={normalizeUrl:normalizeUrl,verdictFor:verdictFor,verdictInfo:verdictInfo,monthlyLimit:monthlyLimit,PLANS:PLANS,PLAN_TOKEN_COSTS:PLAN_TOKEN_COSTS,planUpgradeCost:planUpgradeCost,getHistory:getHistory,addHistory:addHistory,signup:signup,login:login,logoutRequest:logoutRequest,fetchMe:fetchMe,changePlan:changePlan,claimTokens:claimTokens,generateRecoveryCode:generateRecoveryCode,resetPassword:resetPassword,predictUrl:predictUrl,fetchDomainInfo:fetchDomainInfo,checkBackendHealth:checkBackendHealth,API_BASE_URL:API_BASE_URL};
+  module.exports={normalizeUrl:normalizeUrl,verdictFor:verdictFor,verdictInfo:verdictInfo,monthlyLimit:monthlyLimit,PLANS:PLANS,PLAN_TOKEN_COSTS:PLAN_TOKEN_COSTS,planUpgradeCost:planUpgradeCost,getHistory:getHistory,addHistory:addHistory,signup:signup,login:login,logoutRequest:logoutRequest,fetchMe:fetchMe,changePlan:changePlan,claimTokens:claimTokens,generateRecoveryCode:generateRecoveryCode,resetPassword:resetPassword,predictUrl:predictUrl,fetchDomainInfo:fetchDomainInfo,fetchAdminOverview:fetchAdminOverview,checkBackendHealth:checkBackendHealth,API_BASE_URL:API_BASE_URL};
 }

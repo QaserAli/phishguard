@@ -670,3 +670,9 @@ tbody tr:hover { background: rgba(11, 42, 91, 0.04); }
 
 /* Auth nav / hidden state must win over .btn and .token-chip display rules. */
 [hidden] { display: none !important; }
+
+/* Admin dashboard */
+.table-wrap { overflow-x: auto; }
+.table-wrap table { width: 100%; border-collapse: collapse; }
+.table-wrap th, .table-wrap td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--card-border); white-space: nowrap; }
+.admin-badge { font-size: 13px; padding: 3px 10px; }
