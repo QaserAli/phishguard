@@ -64,6 +64,7 @@ from pydantic import BaseModel, HttpUrl
 
 from detector import PhishGuardDetector, SAFE_THRESHOLD, PHISHING_THRESHOLD
 from domain_info import get_domain_info
+from captcha import create_captcha, verify_captcha
 from db import DB_PATH, count_users, get_connection, init_db
 from auth import (
     PLANS,
@@ -120,11 +121,15 @@ class SignupRequest(BaseModel):
     email: str
     password: str
     plan: str = "free"
+    captcha_id: str = ""
+    captcha_answer: str = ""
 
 
 class LoginRequest(BaseModel):
     email: str
     password: str
+    captcha_id: str = ""
+    captcha_answer: str = ""
 
 
 class PlanRequest(BaseModel):
@@ -239,6 +244,7 @@ def home():
         "early_bird": "First 100 registered users get double their monthly limit.",
         "endpoints": [
             "GET /health",
+            "GET /captcha",
             "POST /auth/signup",
             "POST /auth/login",
             "GET /auth/me",
@@ -262,10 +268,39 @@ def health():
     }
 
 
+# ---------- human verification (CAPTCHA) ----------
+
+import time as _time
+
+_captcha_hits: dict[str, list[float]] = {}
+CAPTCHA_RATE_LIMIT = 30  # per IP per minute
+
+
+@app.get("/captcha")
+def get_captcha(request: Request):
+    ip = request.client.host if request.client else "unknown"
+    now = _time.time()
+    hits = [h for h in _captcha_hits.get(ip, []) if now - h < 60]
+    if len(hits) >= CAPTCHA_RATE_LIMIT:
+        raise HTTPException(status_code=429, detail="Too many verification requests — wait a minute and try again.")
+    hits.append(now)
+    _captcha_hits[ip] = hits
+    return create_captcha()
+
+
+def _require_captcha(captcha_id: str, captcha_answer: str) -> None:
+    if not verify_captcha(captcha_id or "", captcha_answer or ""):
+        raise HTTPException(
+            status_code=400,
+            detail="Please complete the human verification correctly.",
+        )
+
+
 # ---------- auth endpoints ----------
 
 @app.post("/auth/signup")
 def signup(request: SignupRequest):
+    _require_captcha(request.captcha_id, request.captcha_answer)
     email = request.email.strip().lower()
     plan = request.plan.strip().lower()
     if plan not in PLANS:
@@ -309,6 +344,7 @@ def signup(request: SignupRequest):
 
 @app.post("/auth/login")
 def login(request: LoginRequest):
+    _require_captcha(request.captcha_id, request.captcha_answer)
     email = request.email.strip().lower()
     conn = get_connection()
     try:
