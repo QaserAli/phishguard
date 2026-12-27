@@ -13,6 +13,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("USERS_DB_PATH", "/tmp/phishguard-test.db")
+os.environ["ADMIN_EMAILS"] = "admin@test.dev"  # test-only admin
 if os.path.exists(os.environ["USERS_DB_PATH"]):
     os.remove(os.environ["USERS_DB_PATH"])
 
@@ -128,5 +129,40 @@ check("login after reset", r.status_code == 200)
 token2 = r.json()["token"]; auth2 = {"Authorization": f"Bearer {token2}"}
 check("logout ok", client.post("/auth/logout", headers=auth2).status_code == 200)
 check("token revoked after logout", client.get("/auth/me", headers=auth2).status_code == 401)
+
+# admin overview: 401 no auth, 403 non-admin, 200 admin, scan log domain-only
+check("admin 401 no auth", client.get("/admin/overview").status_code == 401)
+r = client.post("/auth/login", json={"email": "a@test.dev", "password": "newpassword123", **solve_captcha()})
+check("non-admin login ok", r.status_code == 200)
+auth_a = {"Authorization": f"Bearer {r.json()['token']}"}
+check("admin 403 non-admin", client.get("/admin/overview", headers=auth_a).status_code == 403)
+r = client.post("/auth/signup", json={"email": "admin@test.dev", "password": "adminpassword123", **solve_captcha()})
+check("admin signup ok", r.status_code == 200)
+r = client.post("/auth/login", json={"email": "admin@test.dev", "password": "adminpassword123", **solve_captcha()})
+check("admin login ok", r.status_code == 200)
+auth_admin = {"Authorization": f"Bearer {r.json()['token']}"}
+r = client.post("/predict", json={"url": "https://www.google.com/some/path?secret=1",
+                                  "source": "extension"}, headers=auth_admin)
+check("admin scan ok", r.status_code == 200)
+r = client.get("/admin/overview", headers=auth_admin)
+check("admin 200", r.status_code == 200)
+ov = r.json()
+check("admin totals", ov["totals"]["users"] >= 2 and ov["totals"]["scans_total"] >= 3
+      and ov["totals"]["scans_this_month"] >= 3)
+admin_row = [u for u in ov["users"] if u["email"] == "admin@test.dev"][0]
+check("last_login_at set", bool(admin_row["last_login_at"]))
+check("admin user scans counted", admin_row["scans_total"] >= 1 and admin_row["scans_this_month"] >= 1)
+latest = ov["recent_activity"][0]
+check("scan log domain only", latest["domain"] == "google.com"
+      and "secret" not in r.text and "/some/path" not in r.text)
+check("scan log source+verdict", latest["source"] == "extension" and latest["verdict"] == "Safe"
+      and latest["email"] == "admin@test.dev")
+check("no secrets in admin response", "password_hash" not in r.text
+      and "recovery_code_hash" not in r.text)
+# secure default: ADMIN_EMAILS unset -> 403 for everyone
+_saved = os.environ.pop("ADMIN_EMAILS")
+check("admin 403 when ADMIN_EMAILS unset",
+      client.get("/admin/overview", headers=auth_admin).status_code == 403)
+os.environ["ADMIN_EMAILS"] = _saved
 
 print(f"\n{sum(1 for _, ok in PASS if ok)}/{len(PASS)} checks passed")
