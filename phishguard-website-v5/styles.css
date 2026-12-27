@@ -459,19 +459,20 @@ tbody tr:hover { background: rgba(15, 118, 110, 0.04); }
 .brand .shield img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .brand-accent { color: #0f766e; }
 
-/* Human verification (CAPTCHA) */
+/* Human verification (one-click checkbox, proof-of-work) */
 .captcha-box { border: 1px solid var(--border, #ddd6c4); border-radius: 12px; background: #fff; padding: 12px 14px; margin: 14px 0; max-width: 340px; }
 .captcha-check { display: flex; align-items: center; gap: 12px; width: 100%; background: none; border: 0; cursor: pointer; font: inherit; color: inherit; padding: 4px 0; text-align: left; }
-.captcha-square { width: 26px; height: 26px; flex: 0 0 26px; border: 2px solid #b9b2a0; border-radius: 5px; background: #faf8f3; display: grid; place-items: center; font-size: 18px; font-weight: 800; color: #0f766e; }
+.captcha-check:disabled { cursor: default; }
+.captcha-square { width: 26px; height: 26px; flex: 0 0 26px; border: 2px solid #b9b2a0; border-radius: 5px; background: #faf8f3; display: grid; place-items: center; font-size: 18px; font-weight: 800; color: #0f766e; box-sizing: border-box; }
+.captcha-box.captcha-busy .captcha-square { border: 3px solid #cfe8e2; border-top-color: #0f766e; border-radius: 50%; background: transparent; animation: captcha-spin 0.7s linear infinite; }
+@keyframes captcha-spin { to { transform: rotate(360deg); } }
 .captcha-box.captcha-done .captcha-square { border-color: #0f766e; background: #e6f4f1; }
+.captcha-box.captcha-done .captcha-label { color: #0f766e; font-weight: 700; }
 .captcha-label { font-size: 16px; }
 .captcha-brand { margin-left: auto; font-size: 11px; line-height: 1.25; color: #5b6b68; text-align: right; }
-.captcha-challenge { margin-top: 10px; border-top: 1px solid var(--border, #ddd6c4); padding-top: 10px; }
-.captcha-prompt { margin: 0 0 8px; font-size: 14px; }
-.captcha-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.captcha-row img { border: 1px solid var(--border, #ddd6c4); border-radius: 8px; max-width: 100%; height: auto; }
-#captcha-answer { margin-top: 10px; text-transform: uppercase; letter-spacing: 3px; font-weight: 700; max-width: 240px; }
+.captcha-brand img { object-fit: contain; }
 @media (max-width: 480px) { .captcha-box { max-width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .captcha-box.captcha-busy .captcha-square { animation-duration: 2s; } }
 
 /* Hero example card: PG logo mark (replaces old shield illustration) */
 .hero-logo-art { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 2px auto 14px; position: relative; text-align: center; }
@@ -480,3 +481,169 @@ tbody tr:hover { background: rgba(15, 118, 110, 0.04); }
 .hero-logo-word { font-size: 24px; font-weight: 850; letter-spacing: -.01em; line-height: 1.15; margin-top: 8px; }
 .hero-logo-tag { font-size: 12.5px; color: var(--muted, #52635f); }
 @media (max-width: 640px) { .hero-logo-ring { width: 104px; height: 104px; } .hero-logo-ring img { width: 72px; height: 72px; } }
+
+/* ---------- Design 2: Corporate trustworthy (white / navy / amber) ----------
+ * Crisp white background, deep navy primary, amber used sparingly for
+ * badges, underlines and highlights, slate text. Emerald/green is kept
+ * only for Safe / success states; Suspicious amber, Phishing red.
+ * The PG logo (navy P, emerald G, orange accent) is unchanged and
+ * harmonises with this palette. No copy, layout or JS changes. */
+:root {
+  --bg: #ffffff;
+  --bg-2: #f6f8fc;
+  --bg-soft: rgba(11, 42, 91, 0.05);
+  --panel: #ffffff;
+  --panel-solid: #ffffff;
+  --card-border: #dbe3ef;
+  --card-border-strong: #b9c7dd;
+  --text: #1e293b;
+  --muted: #52627a;
+  --muted-dim: #71809a;
+  --navy: #0b2a5b;
+  --navy-dark: #071d40;
+  --navy-soft: #e8eef7;
+  --amber-accent: #f59e0b;
+  --blue: #0b2a5b;
+  --blue-dark: #071d40;
+  --cyan: #0b2a5b;
+  --blue-soft: rgba(11, 42, 91, 0.12);
+  --blue-bg: #e8eef7;
+  --shadow: 0 1px 3px rgba(11, 42, 91, 0.07), 0 8px 24px rgba(11, 42, 91, 0.06);
+  --shadow-hover: 0 2px 6px rgba(11, 42, 91, 0.09), 0 14px 34px rgba(11, 42, 91, 0.11);
+  --glow: 0 6px 18px rgba(11, 42, 91, 0.28);
+  --grad: linear-gradient(120deg, #0b2a5b 0%, #123a78 100%);
+}
+body { background: linear-gradient(180deg, #f6f8fc 0%, #ffffff 340px, #ffffff 100%); }
+::selection { background: rgba(245, 158, 11, 0.28); color: var(--text); }
+code { background: #eef2f8; color: #0b2a5b; border-color: #d5deec; }
+a { color: #0b2a5b; font-weight: 600; }
+a:hover { color: #b45309; }
+h1, h2, h3 { color: #0b2a5b; }
+strong, li strong, .stat strong, .probability { color: var(--text); }
+:focus-visible { outline: 2px solid #f59e0b; outline-offset: 3px; }
+
+/* Header / nav */
+.site-header { background: rgba(255, 255, 255, 0.96); border-bottom: 1px solid var(--card-border); box-shadow: 0 1px 0 var(--card-border); }
+.brand-name { color: #0b2a5b; }
+.brand-accent { color: #0b2a5b; }
+.brand-tag { color: var(--muted-dim); }
+.main-nav a:hover { color: #0b2a5b; background: var(--bg-soft); }
+.main-nav a.active { color: #0b2a5b; background: var(--navy-soft); box-shadow: inset 0 0 0 1px rgba(11, 42, 91, 0.28), inset 0 -3px 0 #f59e0b; }
+.backend-status { background: #ffffff; border-color: var(--card-border); }
+.token-chip { background: var(--navy-soft); color: #0b2a5b; border-color: rgba(11, 42, 91, 0.30); }
+.token-chip:hover { background: #dbe6f4; color: #0b2a5b; box-shadow: none; }
+.nav-toggle { background: #ffffff; color: #0b2a5b; border-color: var(--card-border-strong); }
+
+/* Buttons / forms */
+.btn, button { border-color: rgba(7, 29, 64, 0.45); }
+.btn:hover, button:hover { box-shadow: 0 10px 24px rgba(11, 42, 91, 0.34); }
+.btn-ghost, .btn-secondary { background: #ffffff; color: #0b2a5b; border-color: var(--card-border-strong); }
+.btn-ghost:hover, .btn-secondary:hover { background: #f1f5fa; color: #0b2a5b; box-shadow: var(--shadow); }
+label { color: #0b2a5b; }
+input[type="text"], input[type="email"], input[type="password"] {
+  background: #ffffff; color: var(--text); border-color: #c3d0e2;
+  box-shadow: inset 0 1px 3px rgba(11, 42, 91, 0.07);
+}
+input::placeholder { color: #8b99b0; }
+input:focus { border-color: #0b2a5b; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.30); }
+input[type="checkbox"], input[type="radio"] { accent-color: #0b2a5b; }
+
+/* Scan box: navy frame with amber edge (hero + scan page) */
+.hero form .input-row, .checker .input-row {
+  background: #ffffff; border: 1.5px solid #0b2a5b; border-radius: 16px; padding: 6px;
+  box-shadow: 6px 6px 0 rgba(245, 158, 11, 0.35), var(--shadow);
+}
+.hero form .input-row input, .checker .input-row input {
+  border: none; box-shadow: none; background: transparent;
+}
+.hero form .input-row input:focus, .checker .input-row input:focus { box-shadow: none; }
+.hero form .input-row button, .checker .input-row button { border-radius: 11px; }
+
+/* Cards / sections */
+.card, .stat, .feature, .plan-card { background: #ffffff; border-color: var(--card-border); }
+.card:hover, .stat:hover, .feature:hover, .plan-card:hover { border-color: var(--card-border-strong); }
+.section-head h2::after { background: #f59e0b; box-shadow: none; }
+.icon-chip { color: #0b2a5b; background: var(--navy-soft); border-color: #c9d6ea; box-shadow: none; }
+.icon-chip.green { color: #0b2a5b; background: var(--navy-soft); border-color: #c9d6ea; box-shadow: none; }
+.icon-chip.amber { color: #b45309; background: #fdf3e0; border-color: #f0dfba; box-shadow: none; }
+
+/* Hero: navy headline, amber underline, enterprise badge */
+.hero h1 {
+  background: none; -webkit-text-fill-color: #0b2a5b; color: #0b2a5b;
+  position: relative; padding-bottom: 16px;
+}
+.hero h1::after {
+  content: ""; position: absolute; left: 2px; bottom: 0; width: 84px; height: 5px;
+  border-radius: 999px; background: #f59e0b;
+}
+.hero-badge {
+  background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; box-shadow: none;
+  text-transform: uppercase; letter-spacing: .07em; font-size: 12px;
+}
+.hero-preview {
+  background: #ffffff; border: 1px solid var(--card-border); border-top: 4px solid #f59e0b;
+  box-shadow: var(--shadow);
+}
+.hero-logo-ring {
+  background: radial-gradient(circle at 50% 42%, #ffffff 0 58%, #e8eef7 100%);
+  border: 1.5px dashed rgba(11, 42, 91, 0.40);
+  box-shadow: 0 14px 30px rgba(11, 42, 91, 0.14), inset 0 0 0 10px rgba(232, 238, 247, 0.70);
+}
+.hero-logo-word { color: #0b2a5b; }
+.hero-logo-tag { color: var(--muted); }
+.trust-item { background: #f6f8fc; border-color: var(--card-border); }
+.trust-item strong { color: #0b2a5b; }
+.stat strong { color: #0b2a5b; }
+
+/* Result states: Safe green / Suspicious amber / Phishing red (unchanged meaning) */
+.result { background: #ffffff; border-color: var(--card-border); }
+.risk-bar, .usage-bar { background: #e7edf5; border-color: #d5deec; }
+.notice-box { background: var(--navy-soft); border-color: #c9d6ea; color: #0b2a5b; }
+.loading { color: #0b2a5b; }
+.spinner { border-color: rgba(11, 42, 91, 0.22); border-top-color: #f59e0b; }
+
+/* Plans / tokens / account */
+.plan-popular {
+  border: 1.5px solid #0b2a5b; border-top: 5px solid #f59e0b;
+  background: linear-gradient(165deg, #f4f8fd, #ffffff); box-shadow: var(--shadow);
+}
+.popular-tag { background: #f59e0b; color: #071d40; box-shadow: none; }
+.plan-badge { background: var(--navy-soft); color: #0b2a5b; border-color: #c9d6ea; }
+.token-balance { color: #0b2a5b; }
+th, td { border-bottom-color: #e3eaf3; }
+tbody tr:hover { background: rgba(11, 42, 91, 0.04); }
+.history li { border-bottom-color: #e3eaf3; }
+.demo-btn { background: #ffffff; color: var(--text); border-color: var(--card-border); }
+.demo-btn:hover { border-color: #0b2a5b; background: var(--navy-soft); box-shadow: none; }
+.tab-btn { background: #ffffff; color: var(--muted); border-color: var(--card-border); }
+.tab-btn:hover { color: #0b2a5b; background: #f1f5fa; }
+.tab-btn.tab-active { background: var(--grad); color: #ffffff; border-color: rgba(7, 29, 64, 0.45); }
+.read-aloud { background: var(--navy-soft); border-left-color: #f59e0b; color: var(--text); }
+.domain-info { background: #f8fafc; border-color: var(--card-border); box-shadow: none; }
+.domain-row { border-bottom-color: #e3eaf3; }
+.domain-label { color: var(--muted); }
+
+/* Footer: navy band, light text, amber accents */
+.site-footer {
+  background: linear-gradient(180deg, #0b2a5b 0%, #071d40 100%);
+  border-top: 4px solid #f59e0b; color: #c7d3e6;
+}
+.site-footer h3 { color: #ffffff; }
+.site-footer p, .site-footer .muted, .site-footer li { color: #c7d3e6; }
+.site-footer a { color: #c7d3e6; }
+.site-footer a:hover { color: #fbbf24; }
+
+/* Human verification box: navy/amber, green only when verified */
+.captcha-box { border-color: #c3d0e2; background: #ffffff; box-shadow: var(--shadow); }
+.captcha-check { background: transparent; box-shadow: none; color: var(--text); }
+.captcha-check:hover { background: transparent; box-shadow: none; transform: none; filter: none; }
+.captcha-square { border-color: #94a7c2; background: #f6f8fc; color: #15803d; }
+.captcha-box.captcha-busy .captcha-square { border-color: #d5deec; border-top-color: #f59e0b; background: transparent; }
+.captcha-box.captcha-done .captcha-square { border-color: #15803d; background: #dcfce7; }
+.captcha-box.captcha-done .captcha-label { color: #166534; }
+.captcha-brand { color: #71809a; }
+
+@media (max-width: 640px) {
+  .main-nav { background: #ffffff; border-color: var(--card-border); }
+  .hero form .input-row, .checker .input-row { box-shadow: 4px 4px 0 rgba(245, 158, 11, 0.35), var(--shadow); }
+}

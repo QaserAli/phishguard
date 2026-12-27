@@ -36,17 +36,9 @@
         <div class="captcha-box" id="captcha-box">
           <button type="button" class="captcha-check" id="captcha-check" aria-pressed="false">
             <span class="captcha-square" id="captcha-square" aria-hidden="true"></span>
-            <span class="captcha-label">I'm not a robot</span>
-            <span class="captcha-brand">PhishGuard<br>Verification</span>
+            <span class="captcha-label" id="captcha-label">I'm not a robot</span>
+            <span class="captcha-brand"><img src="logo.png" alt="" width="22" height="22"><br>PhishGuard<br>Verification</span>
           </button>
-          <div class="captcha-challenge" id="captcha-challenge" hidden>
-            <p class="captcha-prompt">Type the 6 characters shown:</p>
-            <div class="captcha-row">
-              <img id="captcha-image" alt="Verification code image" width="240" height="80">
-              <button type="button" class="btn btn-ghost btn-small" id="captcha-refresh" aria-label="Get a new code">&#8635;</button>
-            </div>
-            <input type="text" id="captcha-answer" placeholder="Enter code" autocomplete="off" autocapitalize="characters" maxlength="6" aria-label="Verification code">
-          </div>
         </div>
         <button type="submit" id="auth-submit" style="width:100%">Log in</button>
       </form>

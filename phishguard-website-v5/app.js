@@ -153,6 +153,37 @@ async function fetchCaptcha() {
   if (!response.ok) throw new Error(await readErrorDetail(response));
   return response.json();
 }
+/* One-click verification: solve a small proof-of-work in the browser.
+   Find a nonce so SHA-256(prefix + ':' + nonce) starts with `difficulty`
+   zero bits, where prefix is the hex SHA-256 of the server challenge. */
+async function solveCaptchaPow(challenge, difficulty) {
+  var enc = new TextEncoder();
+  var prefixBuf = await crypto.subtle.digest('SHA-256', enc.encode(challenge));
+  var prefix = Array.from(new Uint8Array(prefixBuf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+  function valid(bytes) {
+    var bits = 0;
+    for (var i = 0; i < bytes.length; i++) {
+      if (bytes[i] === 0) { bits += 8; continue; }
+      bits += Math.clz32(bytes[i]) - 24;
+      break;
+    }
+    return bits >= difficulty;
+  }
+  var nonce = 0, BATCH = 64;
+  while (true) {
+    var jobs = [];
+    for (var i = 0; i < BATCH; i++) {
+      (function (n) {
+        jobs.push(crypto.subtle.digest('SHA-256', enc.encode(prefix + ':' + n)).then(function (buf) { return { n: n, bytes: new Uint8Array(buf) }; }));
+      })(nonce + i);
+    }
+    var results = await Promise.all(jobs);
+    for (var j = 0; j < results.length; j++) {
+      if (valid(results[j].bytes)) return String(results[j].n);
+    }
+    nonce += BATCH;
+  }
+}
 async function signup(email, password, plan, captcha) {
   var response = await fetch(API_BASE_URL + '/auth/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, password: password, plan: plan, captcha_id: captcha ? captcha.id : '', captcha_answer: captcha ? captcha.answer : '' }) });
   if (!response.ok) { var err = new Error(await readErrorDetail(response)); err.kind = response.status === 409 ? 'exists' : response.status === 422 ? 'invalid' : 'http'; err.status = response.status; throw err; }
@@ -312,46 +343,57 @@ if (typeof document !== 'undefined') {
         tabSignup.addEventListener('click', function () { setMode('signup'); });
         setMode(mode);
       }
-      /* Human verification (CAPTCHA): click checkbox -> load code image. */
-      var captchaId = '';
-      var captchaCheck = $('captcha-check'), captchaChallenge = $('captcha-challenge'),
-          captchaImage = $('captcha-image'), captchaAnswer = $('captcha-answer'),
-          captchaRefresh = $('captcha-refresh'), captchaSquare = $('captcha-square'),
-          captchaBox = $('captcha-box');
-      async function loadCaptcha() {
+      /* Human verification: one click -> spinner -> green tick (proof-of-work, nothing to type). */
+      var captchaState = { id: '', answer: '', busy: false, done: false };
+      var captchaCheck = $('captcha-check'), captchaSquare = $('captcha-square'),
+          captchaBox = $('captcha-box'), captchaLabel = $('captcha-label');
+      function resetCaptcha() {
+        captchaState = { id: '', answer: '', busy: false, done: false };
+        if (captchaBox) captchaBox.classList.remove('captcha-done', 'captcha-busy');
+        if (captchaSquare) captchaSquare.textContent = '';
+        if (captchaLabel) captchaLabel.textContent = "I'm not a robot";
+        if (captchaCheck) { captchaCheck.disabled = false; captchaCheck.setAttribute('aria-pressed', 'false'); }
+      }
+      async function runCaptcha() {
+        if (captchaState.busy || captchaState.done) return;
+        captchaState.busy = true;
+        if (captchaBox) captchaBox.classList.add('captcha-busy');
+        if (captchaSquare) captchaSquare.textContent = '';
+        if (captchaLabel) captchaLabel.textContent = 'Verifying\u2026';
+        if (captchaCheck) captchaCheck.disabled = true;
+        var started = Date.now();
         try {
           var data = await fetchCaptcha();
-          captchaId = data.captcha_id;
-          if (captchaImage) captchaImage.src = data.image;
-          if (captchaAnswer) captchaAnswer.value = '';
-          if (captchaChallenge) captchaChallenge.hidden = false;
-          if (captchaBox) captchaBox.classList.remove('captcha-done');
-          if (captchaSquare) captchaSquare.textContent = '';
-          if (captchaAnswer) captchaAnswer.focus();
+          var nonce = await solveCaptchaPow(data.challenge, data.difficulty || 14);
+          /* Brief spinner like Google's checkbox; also keeps the challenge
+             older than the backend's minimum-age check. */
+          var wait = 900 - (Date.now() - started);
+          if (wait > 0) await new Promise(function (r) { setTimeout(r, wait); });
+          captchaState.id = data.captcha_id;
+          captchaState.answer = nonce;
+          captchaState.done = true;
+          if (captchaBox) { captchaBox.classList.remove('captcha-busy'); captchaBox.classList.add('captcha-done'); }
+          if (captchaSquare) captchaSquare.textContent = '\u2713';
+          if (captchaLabel) captchaLabel.textContent = 'Verified';
+          if (captchaCheck) captchaCheck.setAttribute('aria-pressed', 'true');
         } catch (e) {
+          resetCaptcha();
           var err = $('auth-error');
-          if (err) { err.textContent = 'Could not load the human verification. Is the backend running?'; err.hidden = false; }
+          if (err) { err.textContent = 'Verification failed \u2014 please tick the box again.'; err.hidden = false; }
+        } finally {
+          captchaState.busy = false;
+          if (captchaCheck && !captchaState.done) captchaCheck.disabled = false;
         }
       }
-      if (captchaCheck) captchaCheck.addEventListener('click', function () {
-        captchaCheck.setAttribute('aria-pressed', 'true');
-        if (captchaSquare) captchaSquare.textContent = '\u2026';
-        loadCaptcha();
-      });
-      if (captchaRefresh) captchaRefresh.addEventListener('click', loadCaptcha);
-      if (captchaAnswer) captchaAnswer.addEventListener('input', function () {
-        var done = captchaAnswer.value.trim().length >= 6;
-        if (captchaBox) captchaBox.classList.toggle('captcha-done', done);
-        if (captchaSquare) captchaSquare.textContent = done ? '\u2713' : '';
-      });
+      if (captchaCheck) captchaCheck.addEventListener('click', runCaptcha);
       authForm.addEventListener('submit', async function (event) {
         event.preventDefault();
         var email = $('auth-email').value.trim(), password = $('auth-password').value;
         var authError = $('auth-error'), authSubmit = $('auth-submit');
         if (!email || !password) { if (authError) { authError.textContent = 'Enter your email and password.'; authError.hidden = false; } return; }
         if (mode === 'signup' && password.length < 6) { if (authError) { authError.textContent = 'Password must be at least 6 characters.'; authError.hidden = false; } return; }
-        var captcha = { id: captchaId, answer: captchaAnswer ? captchaAnswer.value.trim() : '' };
-        if (!captcha.id || !captcha.answer) { if (authError) { authError.textContent = 'Please complete the human verification: tick "I\'m not a robot" and type the code.'; authError.hidden = false; } if (!captcha.id && captchaCheck) captchaCheck.click(); return; }
+        var captcha = { id: captchaState.id, answer: captchaState.answer };
+        if (!captcha.id || !captcha.answer) { if (authError) { authError.textContent = 'Please tick the "I\'m not a robot" box to verify.'; authError.hidden = false; } runCaptcha(); return; }
         if (authSubmit) authSubmit.disabled = true;
         try {
           var data;
@@ -360,7 +402,7 @@ if (typeof document !== 'undefined') {
           setToken(data.token); getTokenBalance(); renderUser(data.user);
           location.href = 'account.html';
         } catch (e) {
-          loadCaptcha();
+          resetCaptcha();
           if (authError) { authError.textContent = e.kind === 'exists' ? 'That email is already registered. Switch to Log in.' : e.kind === 'wrong-password' ? 'Wrong email or password.' : (e.message || 'Could not reach the backend. Is it running?'); authError.hidden = false; }
         } finally { if (authSubmit) authSubmit.disabled = false; }
       });
