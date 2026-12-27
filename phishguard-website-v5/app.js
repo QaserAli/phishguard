@@ -148,13 +148,18 @@ async function readErrorDetail(response) {
   try { var data = await response.json(); if (data && data.detail) return data.detail; } catch (e) {}
   return 'Backend returned HTTP ' + response.status;
 }
-async function signup(email, password, plan) {
-  var response = await fetch(API_BASE_URL + '/auth/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, password: password, plan: plan }) });
+async function fetchCaptcha() {
+  var response = await fetch(API_BASE_URL + '/captcha');
+  if (!response.ok) throw new Error(await readErrorDetail(response));
+  return response.json();
+}
+async function signup(email, password, plan, captcha) {
+  var response = await fetch(API_BASE_URL + '/auth/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, password: password, plan: plan, captcha_id: captcha ? captcha.id : '', captcha_answer: captcha ? captcha.answer : '' }) });
   if (!response.ok) { var err = new Error(await readErrorDetail(response)); err.kind = response.status === 409 ? 'exists' : response.status === 422 ? 'invalid' : 'http'; err.status = response.status; throw err; }
   return response.json();
 }
-async function login(email, password) {
-  var response = await fetch(API_BASE_URL + '/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, password: password }) });
+async function login(email, password, captcha) {
+  var response = await fetch(API_BASE_URL + '/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email, password: password, captcha_id: captcha ? captcha.id : '', captcha_answer: captcha ? captcha.answer : '' }) });
   if (!response.ok) { var err = new Error(await readErrorDetail(response)); err.kind = response.status === 401 ? 'wrong-password' : 'http'; err.status = response.status; throw err; }
   return response.json();
 }
@@ -307,20 +312,55 @@ if (typeof document !== 'undefined') {
         tabSignup.addEventListener('click', function () { setMode('signup'); });
         setMode(mode);
       }
+      /* Human verification (CAPTCHA): click checkbox -> load code image. */
+      var captchaId = '';
+      var captchaCheck = $('captcha-check'), captchaChallenge = $('captcha-challenge'),
+          captchaImage = $('captcha-image'), captchaAnswer = $('captcha-answer'),
+          captchaRefresh = $('captcha-refresh'), captchaSquare = $('captcha-square'),
+          captchaBox = $('captcha-box');
+      async function loadCaptcha() {
+        try {
+          var data = await fetchCaptcha();
+          captchaId = data.captcha_id;
+          if (captchaImage) captchaImage.src = data.image;
+          if (captchaAnswer) captchaAnswer.value = '';
+          if (captchaChallenge) captchaChallenge.hidden = false;
+          if (captchaBox) captchaBox.classList.remove('captcha-done');
+          if (captchaSquare) captchaSquare.textContent = '';
+          if (captchaAnswer) captchaAnswer.focus();
+        } catch (e) {
+          var err = $('auth-error');
+          if (err) { err.textContent = 'Could not load the human verification. Is the backend running?'; err.hidden = false; }
+        }
+      }
+      if (captchaCheck) captchaCheck.addEventListener('click', function () {
+        captchaCheck.setAttribute('aria-pressed', 'true');
+        if (captchaSquare) captchaSquare.textContent = '\u2026';
+        loadCaptcha();
+      });
+      if (captchaRefresh) captchaRefresh.addEventListener('click', loadCaptcha);
+      if (captchaAnswer) captchaAnswer.addEventListener('input', function () {
+        var done = captchaAnswer.value.trim().length >= 6;
+        if (captchaBox) captchaBox.classList.toggle('captcha-done', done);
+        if (captchaSquare) captchaSquare.textContent = done ? '\u2713' : '';
+      });
       authForm.addEventListener('submit', async function (event) {
         event.preventDefault();
         var email = $('auth-email').value.trim(), password = $('auth-password').value;
         var authError = $('auth-error'), authSubmit = $('auth-submit');
         if (!email || !password) { if (authError) { authError.textContent = 'Enter your email and password.'; authError.hidden = false; } return; }
         if (mode === 'signup' && password.length < 6) { if (authError) { authError.textContent = 'Password must be at least 6 characters.'; authError.hidden = false; } return; }
+        var captcha = { id: captchaId, answer: captchaAnswer ? captchaAnswer.value.trim() : '' };
+        if (!captcha.id || !captcha.answer) { if (authError) { authError.textContent = 'Please complete the human verification: tick "I\'m not a robot" and type the code.'; authError.hidden = false; } if (!captcha.id && captchaCheck) captchaCheck.click(); return; }
         if (authSubmit) authSubmit.disabled = true;
         try {
           var data;
-          if (mode === 'signup') { var plan = 'free'; var checked = authForm.querySelector('input[name="plan"]:checked'); plan = checked ? checked.value : 'free'; data = await signup(email, password, plan); }
-          else { data = await login(email, password); }
+          if (mode === 'signup') { var plan = 'free'; var checked = authForm.querySelector('input[name="plan"]:checked'); plan = checked ? checked.value : 'free'; data = await signup(email, password, plan, captcha); }
+          else { data = await login(email, password, captcha); }
           setToken(data.token); getTokenBalance(); renderUser(data.user);
           location.href = 'account.html';
         } catch (e) {
+          loadCaptcha();
           if (authError) { authError.textContent = e.kind === 'exists' ? 'That email is already registered. Switch to Log in.' : e.kind === 'wrong-password' ? 'Wrong email or password.' : (e.message || 'Could not reach the backend. Is it running?'); authError.hidden = false; }
         } finally { if (authSubmit) authSubmit.disabled = false; }
       });
