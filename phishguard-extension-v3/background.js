@@ -1,4 +1,7 @@
-/* PhishGuard background.js v3 — MV3 service worker.
+/* PhishGuard background.js v3.1 — MV3 service worker.
+ * v3.1: /predict is login-gated (detector.js sends the Bearer token;
+ * logged out / 401 = offline heuristic only). CLEAR_CACHE no longer
+ * wipes storage.local, so it cannot delete the login token.
  *
  * v3 changes vs v2:
  *   - SITE + URL detection: after the URL score (backend ML or local
@@ -23,9 +26,9 @@ var SITE_SIGNALS_TIMEOUT_MS = 1500;
 var alertedThisSession = new Set(); // normalised URLs already alerted about
 var BADGE = {
   Safe: { text: 'SAFE', color: '#1f9d63' },
-  Suspicious: { text: '!', color: '#d9a400' },
+  Suspicious: { text: '!', color: '#f59e0b' },
   Phishing: { text: '!', color: '#d92b3a' },
-  Unknown: { text: '?', color: '#6b7a90' }
+  Unknown: { text: '?', color: '#0b2a5b' }
 };
 
 chrome.runtime.onInstalled.addListener(function () {
@@ -221,7 +224,14 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   }
 
   if (message.type === 'CLEAR_CACHE') {
-    chrome.storage.local.clear(function () { sendResponse({ ok: true }); });
+    // Clear scan results + allow-list ONLY. Never wipe the login
+    // token (authToken/authEmail/authUser live in storage.local too).
+    chrome.storage.local.get(null, function (items) {
+      var keys = Object.keys(items || {}).filter(function (key) {
+        return key.indexOf('scan:') === 0 || key === 'allowedUrls';
+      });
+      chrome.storage.local.remove(keys, function () { sendResponse({ ok: true }); });
+    });
     return true;
   }
 

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0b1220">
+    <meta name="theme-color" content="#0b2a5b">
     <title>PhishGuard Security</title>
     <link rel="stylesheet" href="popup.css">
 </head>
@@ -11,18 +11,13 @@
 <main class="app">
     <header class="topbar">
         <div class="brand">
-            <div class="brand-icon">
-                <svg viewBox="0 0 24 24" fill="none">
-                    <path d="M12 2.5L20 6V11.5C20 16.5 16.6 20 12 22C7.4 20 4 16.5 4 11.5V6L12 2.5Z" stroke="currentColor" stroke-width="1.8"/>
-                    <path d="M8.5 12L10.8 14.3L15.8 9.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-            </div>
+            <img class="brand-logo" src="icon128.png" alt="PhishGuard logo">
             <div class="brand-text">
                 <h1>PhishGuard</h1>
                 <p>INTELLIGENT WEB PROTECTION</p>
             </div>
         </div>
-        <div class="version">v3.0</div>
+        <div class="version">v3.1</div>
     </header>
 
     <section class="engine-status">
@@ -32,6 +27,12 @@
         </div>
         <span class="status-label" id="apiStatus">CHECKING…</span>
     </section>
+
+    <section id="loginPrompt" class="login-prompt hidden">
+        <p><b>Log in for the ML check.</b> Right now PhishGuard is using its offline heuristic only.</p>
+        <button id="loginButton" type="button">Log in</button>
+    </section>
+    <p id="accountLine" class="account-line hidden"></p>
 
     <section class="welcome-section">
         <div class="welcome-icon">✦</div>
@@ -58,7 +59,7 @@
         <span>Scan Website</span>
         <span class="button-arrow">→</span>
     </button>
-    <div class="scan-caption"><span>✧</span> AI-POWERED URL ANALYSIS · AUTO-SCAN ON</div>
+    <div class="scan-caption"><span>✧</span> ML CHECK WHEN LOGGED IN · OFFLINE FALLBACK · AUTO-SCAN</div>
 
     <p id="offlineNote" class="offline-note hidden"></p>
     <p id="error" class="error" role="alert"></p>
@@ -103,7 +104,7 @@
 
     <section class="security-note">
         <span class="note-icon">ⓘ</span>
-        <p>PhishGuard provides machine-learning-based assessments. Always verify suspicious links before entering personal information.</p>
+        <p>PhishGuard provides ML-based assessments when logged in, and an offline heuristic check otherwise. Always verify suspicious links before entering personal information.</p>
     </section>
 
     <footer class="footer">

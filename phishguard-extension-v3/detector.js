@@ -7,7 +7,10 @@
  *      page-content signals collected by content.js from the loaded
  *      page itself. Content checks NEVER leave the browser: no page
  *      HTML is sent to the backend — only the URL goes to /predict.
- *   2. A small 3x3 inch alert popup (see content.js) instead of the
+ *   2. Login-gated ML: the backend /predict requires a Bearer token
+ *      (options page login, one-click proof-of-work captcha). Logged
+ *      out, or on HTTP 401, only the offline heuristic + site check run.
+ *   3. A small 3x3 inch alert popup (see content.js) instead of the
  *      v2 full-screen warning page. Red + alarm for Phishing, yellow
  *      for Suspicious, green with no alarm for Safe.
  *
@@ -352,6 +355,8 @@
       model_version: urlResult.model_version,
       source: urlResult.source,
       backendAvailable: urlResult.backendAvailable,
+      authStatus: urlResult.authStatus,
+      authRequired: urlResult.authRequired,
       scannedAt: urlResult.scannedAt,
       siteSignals: site,
       urlProbability: urlResult.probability
@@ -398,16 +403,176 @@
     });
   }
 
-  function tryBackend(rawUrl, apiUrl, timeoutMs) {
-    var endpoint = (apiUrl || DEFAULT_API_URL).replace(/\/$/, '');
-    return fetchWithTimeout(endpoint, {
+  /* ------------------------------------------------------------------ */
+  /* Auth — token in chrome.storage.local (never sync: a login token   */
+  /* must not roam to other machines). Login/logout/captcha live here  */
+  /* so options, popup and the service worker share one contract.      */
+  /* ------------------------------------------------------------------ */
+  var AUTH_KEYS = ['authToken', 'authEmail', 'authUser'];
+
+  // apiUrl points at .../predict; auth/captcha sit beside it.
+  function apiBaseFromUrl(apiUrl) {
+    return (apiUrl || DEFAULT_API_URL).replace(/\/$/, '').replace(/\/predict$/, '');
+  }
+
+  function storageLocal() {
+    return (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local)
+      ? chrome.storage.local : null;
+  }
+
+  function getAuth() {
+    var store = storageLocal();
+    if (!store) return Promise.resolve({ token: null, email: null, user: null });
+    return new Promise(function (resolve) {
+      store.get(AUTH_KEYS, function (items) {
+        items = items || {};
+        resolve({
+          token: items.authToken || null,
+          email: items.authEmail || null,
+          user: items.authUser || null
+        });
+      });
+    });
+  }
+
+  function setAuth(token, email, user) {
+    var store = storageLocal();
+    if (!store) return Promise.resolve();
+    return new Promise(function (resolve) {
+      store.set({ authToken: token, authEmail: email || null, authUser: user || null },
+        function () { resolve(); });
+    });
+  }
+
+  function clearAuth() {
+    var store = storageLocal();
+    if (!store) return Promise.resolve();
+    return new Promise(function (resolve) {
+      store.remove(AUTH_KEYS, function () { resolve(); });
+    });
+  }
+
+  function backendError(data, status) {
+    var detail = data && data.detail;
+    if (Array.isArray(detail)) {
+      detail = detail.map(function (d) { return (d && d.msg) || String(d); }).join('; ');
+    }
+    var err = new Error(detail || (data && data.message) || ('Backend returned HTTP ' + status));
+    err.status = status;
+    return err;
+  }
+
+  function readJson(response) {
+    return response.json().catch(function () { return {}; }).then(function (data) {
+      if (!response.ok) throw backendError(data, response.status);
+      return data;
+    });
+  }
+
+  /* One-click "I'm not a robot": GET /captcha, then solve the
+   * proof-of-work exactly as the website does (captcha.py contract):
+   *   prefix = hex SHA-256(challenge)
+   *   find nonce so SHA-256(prefix + ":" + nonce) has `difficulty`
+   *   leading zero BITS.
+   * Web Crypto, no typing. Batched so a hard challenge does not take
+   * one awaited digest at a time. */
+  function hasLeadingZeroBits(bytes, bits) {
+    var fullBytes = Math.floor(bits / 8);
+    for (var i = 0; i < fullBytes; i++) if (bytes[i] !== 0) return false;
+    var rem = bits % 8;
+    if (rem && (bytes[fullBytes] >> (8 - rem)) !== 0) return false;
+    return true;
+  }
+
+  function solveProofOfWork(challenge, difficulty) {
+    var encoder = new TextEncoder();
+    var BATCH = 128;
+    var MAX_NONCE = 20000000;
+    return crypto.subtle.digest('SHA-256', encoder.encode(String(challenge)))
+      .then(function (prefixBuf) {
+        var prefix = Array.prototype.map.call(new Uint8Array(prefixBuf), function (b) {
+          return ('0' + b.toString(16)).slice(-2);
+        }).join('');
+        function tryBatch(start) {
+          if (start > MAX_NONCE) return Promise.reject(new Error('Captcha proof-of-work timed out — please tick the box again.'));
+          var jobs = [];
+          for (var n = start; n < start + BATCH; n++) {
+            (function (nonce) {
+              jobs.push(crypto.subtle.digest('SHA-256', encoder.encode(prefix + ':' + nonce))
+                .then(function (buf) {
+                  return hasLeadingZeroBits(new Uint8Array(buf), difficulty) ? nonce : null;
+                }));
+            })(n);
+          }
+          return Promise.all(jobs).then(function (results) {
+            for (var i = 0; i < results.length; i++) {
+              if (results[i] !== null) return String(results[i]);
+            }
+            return tryBatch(start + BATCH);
+          });
+        }
+        return tryBatch(0);
+      });
+  }
+
+  function fetchCaptcha(apiUrl) {
+    return fetchWithTimeout(apiBaseFromUrl(apiUrl) + '/captcha', { method: 'GET' }, 10000)
+      .then(readJson);
+  }
+
+  function login(apiUrl, email, password, captchaId, captchaAnswer) {
+    return fetchWithTimeout(apiBaseFromUrl(apiUrl) + '/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url: rawUrl })
-    }, timeoutMs || BACKEND_TIMEOUT_MS).then(function (response) {
-      return response.json().then(function (data) {
-        if (!response.ok) throw new Error((data && data.detail) || ('Backend returned HTTP ' + response.status));
-        return data;
+      body: JSON.stringify({
+        email: email, password: password,
+        captcha_id: captchaId, captcha_answer: captchaAnswer
+      })
+    }, 15000).then(readJson).then(function (data) {
+      if (!data || !data.token) throw new Error('Login failed — the server did not return a token.');
+      var user = data.user || null;
+      var userEmail = (user && user.email) || email;
+      return setAuth(data.token, userEmail, user).then(function () {
+        return { token: data.token, email: userEmail, user: user };
+      });
+    });
+  }
+
+  function logout(apiUrl) {
+    return getAuth().then(function (auth) {
+      var done = function () { return clearAuth(); };
+      if (!auth.token) return done();
+      return fetchWithTimeout(apiBaseFromUrl(apiUrl) + '/auth/logout', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + auth.token }
+      }, 10000).then(done, done); // clear locally even if the call fails
+    });
+  }
+
+  function tryBackend(rawUrl, apiUrl, timeoutMs) {
+    var endpoint = (apiUrl || DEFAULT_API_URL).replace(/\/$/, '');
+    return getAuth().then(function (auth) {
+      if (!auth.token) {
+        var err = new Error('Not logged in — log in for the ML check.');
+        err.code = 'NOT_LOGGED_IN';
+        err.status = 401;
+        throw err;
+      }
+      return fetchWithTimeout(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + auth.token
+        },
+        body: JSON.stringify({ url: rawUrl, use_token: false })
+      }, timeoutMs || BACKEND_TIMEOUT_MS).then(function (response) {
+        return readJson(response).catch(function (err) {
+          if (err && err.status === 401) {
+            // Token revoked/expired: drop it so the UI prompts re-login.
+            return clearAuth().then(function () { throw err; });
+          }
+          throw err;
+        });
       });
     });
   }
@@ -427,8 +592,12 @@
     }
     return new Promise(function (resolve) {
       chrome.storage.sync.get(defaults, function (items) {
+        var storedApiUrl = items.apiUrl || defaults.apiUrl;
+        if (/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(storedApiUrl)) {
+          storedApiUrl = defaults.apiUrl; // old local default; hosted API now
+        }
         resolve({
-          apiUrl: items.apiUrl || defaults.apiUrl,
+          apiUrl: storedApiUrl,
           autoScan: items.autoScan !== false,
           safeThreshold: typeof items.safeThreshold === 'number' ? items.safeThreshold : defaults.safeThreshold,
           phishingThreshold: typeof items.phishingThreshold === 'number' ? items.phishingThreshold : defaults.phishingThreshold,
@@ -461,7 +630,8 @@
           indicators: ['Trusted domain — exact match for a well-known site.'],
           decision_source: 'trusted_domain_rule',
           model_version: 'allowlist v2',
-          source: 'trusted', backendAvailable: null, scannedAt: scannedAt
+          source: 'trusted', backendAvailable: null, authStatus: 'trusted',
+          authRequired: false, scannedAt: scannedAt
         };
       }
 
@@ -471,16 +641,24 @@
           url: rawUrl, verdict: norm.verdict, probability: norm.probability,
           indicators: norm.indicators, decision_source: norm.decision_source,
           model_version: norm.model_version, source: 'backend',
-          backendAvailable: true, scannedAt: scannedAt
+          backendAvailable: true, authStatus: 'logged_in', authRequired: false,
+          scannedAt: scannedAt
         };
-      }).catch(function () {
+      }).catch(function (err) {
+        // Logged out / session expired / backend down: offline
+        // heuristic only, and say which one it was.
+        var loggedOut = !!(err && err.code === 'NOT_LOGGED_IN');
+        var expired = !!(err && err.status === 401 && !loggedOut);
         var local = localHeuristic(rawUrl);
         return {
           url: rawUrl, verdict: verdictForProbability(local.probability, thresholds),
           probability: local.probability, indicators: local.indicators,
           decision_source: 'local_heuristic',
           model_version: 'local heuristic v2 (offline fallback)',
-          source: 'local', backendAvailable: false, scannedAt: scannedAt
+          source: 'local', backendAvailable: false,
+          authStatus: loggedOut ? 'logged_out' : (expired ? 'session_expired' : 'offline'),
+          authRequired: loggedOut || expired,
+          scannedAt: scannedAt
         };
       });
     });
@@ -503,6 +681,13 @@
     normalizeBackendResponse: normalizeBackendResponse,
     tryBackend: tryBackend,
     testBackend: testBackend,
+    apiBaseFromUrl: apiBaseFromUrl,
+    getAuth: getAuth,
+    clearAuth: clearAuth,
+    fetchCaptcha: fetchCaptcha,
+    solveProofOfWork: solveProofOfWork,
+    login: login,
+    logout: logout,
     getSettings: getSettings,
     analyzeUrl: analyzeUrl,
     isTrustedHost: isTrustedHost,

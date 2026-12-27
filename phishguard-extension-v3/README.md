@@ -1,142 +1,174 @@
-# PhishGuard — Chrome Extension v3.0
+# PhishGuard — Chrome Extension v3.1
 
-The user's new idea, built on v2.0 (which works — the user tested it).
+Phishing protection in the browser: **ML backend check when logged
+in**, **offline heuristic + page-content check** when logged out (or
+when the backend is unreachable). Design 2 colours — navy `#0b2a5b`,
+amber `#f59e0b`, white — with semantic verdict colours: Safe green,
+Suspicious amber, Phishing red.
 
-## What is new in v3
+## Log in for the ML check (new in v3.1)
 
-### 1. Site + URL detection (not URL only any more)
-- **URL score** — unchanged from v2: the backend ML model first
-  (`POST http://127.0.0.1:8000/predict`), local rule-based heuristic
-  when the backend is offline.
-- **Site score** — NEW: `content.js` inspects the loaded page itself:
+The backend `POST /predict` now requires your PhishGuard account.
+
+1. Click the PhishGuard toolbar icon. If you are logged out, the
+   popup shows **"Log in for the ML check"** — click **Log in**
+   (or right-click the icon → Options).
+2. On the options page, enter the email + password of your
+   PhishGuard account. No account yet?
+   [Sign up free](https://phishguard-protect.netlify.app/signup).
+3. Tick **"I'm not a robot"** — one click, no typing or puzzles.
+   The extension fetches a captcha challenge and solves a small
+   proof-of-work in your browser (spinner, then a green tick;
+   about a second).
+4. Click **Log in**. The options page then shows your email, plan
+   and token balance, and scans use the ML backend.
+5. **Log out** (options page) revokes the token on the server and
+   clears it from the browser; PhishGuard returns to the offline
+   check.
+
+Details:
+
+- The login token + email are stored in `chrome.storage.local`
+  (this browser only, never synced). Your password is never stored.
+- Scans send `Authorization: Bearer <token>` and
+  `{"url": ..., "use_token": false}` to `/predict` — extension scans
+  do not spend account tokens.
+- If the server answers **401** (token revoked/expired), the
+  extension deletes the stored token, falls back to the offline
+  heuristic, and the popup asks you to log in again.
+- Logged out, no URL is sent to the backend at all: the verdict is
+  the built-in local heuristic combined with the page-content check.
+- Logging in or out clears cached scan verdicts (not your login),
+  so old offline/ML results are never served under the wrong state.
+
+## How detection works
+
+- **URL score** — ML backend when logged in
+  (`POST https://phishguard-production-59e06653.up.railway.app/predict`),
+  local rule-based heuristic when logged out/offline.
+- **Site score** — `content.js` inspects the loaded page itself:
   password box, login form, a form that sends data to a *different*
   domain, the page claiming to be a brand (PayPal, Google…) while its
   real address is not that brand, hidden credential fields, most
   links/forms pointing elsewhere, favicon from another domain.
 - The two scores are combined in `detector.js`
-  (`combineUrlAndSite`). Content signals add points (see the table in
-  COMPLETE_SETUP.md). Two strong signals together can flip a verdict:
-  a Safe-looking URL with a password-stealing form is raised to at
-  least 0.80 — **Phishing** — and never stays Safe. A login form on a
-  trusted domain (google.com) is still Safe.
+  (`combineUrlAndSite`). A Safe-looking URL with a password-stealing
+  form is raised to at least 0.80 — **Phishing** — and never stays
+  Safe. A login form on a trusted domain (google.com) is still Safe.
 - **Privacy:** content checks run inside the browser only. No page
   HTML, form contents or passwords are ever sent to the backend —
-  only the URL goes to `/predict`. The signals sent to the background
-  worker are booleans, counts and brand names.
+  only the URL goes to `/predict`, and only when logged in.
+- Verdicts: Safe < 0.35 · Suspicious 0.35–0.75 · Phishing ≥ 0.75.
+  Trusted-domain exact-match override, lookalike/typosquat check,
+  auto-scan on page load, 10-minute result cache.
 
-### 2. Small 3×3 inch alert popup — no more full-screen warning
-- A centred **300 × 300 px** box (about 3 × 3 inch at 96 dpi) on a
-  dimmed backdrop. The page behind it stays visible, and the box can
-  be closed. `warning.html` is kept in the folder for backwards
-  compat but is no longer used automatically.
-- **Phishing — RED**, white text, "PHISHING SITE — DO NOT ENTER
-  PASSWORD", probability %, top reasons, alarm sound (3 loud beeps
-  via Web Audio, no audio file), buttons: Go back to safety /
-  Proceed anyway / Stop Sound / Close.
-- **Suspicious — YELLOW**, black text, "SUSPICIOUS — CHECK
-  CAREFULLY", probability %, reasons, **one soft short beep only**,
-  buttons: Go back / Close.
-- **Safe — GREEN**, "SAFE", probability %, **no alarm, no sound**,
-  auto-closes after about 4 seconds, never blocks the page.
+## Alert popup + sound
+
+A centred **300 × 300 px** box (about 3 × 3 inch at 96 dpi) on a
+dimmed backdrop; the page behind it stays visible and the box can be
+closed. `warning.html` is kept for backwards compat but is not used
+automatically.
+
+- **Phishing — RED**, white text, alarm sound (3 loud beeps via Web
+  Audio, no audio file), Go back / Proceed anyway / Stop Sound.
+- **Suspicious — AMBER**, black text, one soft short beep only.
+- **Safe — GREEN**, **no alarm, no sound**, auto-closes in ~4 s.
 - Shown once per URL per session for Phishing/Suspicious. Toolbar
-  badge (green SAFE / yellow ! / red !) and the toolbar popup work
-  as in v2.
+  badge (green SAFE / amber ! / red !) and popup work as before.
+- Options toggles: alarm sound, Safe popup, Suspicious popup
+  (defaults ON; the red Phishing popup cannot be turned off).
 
-### 3. Sound + popup settings (Options page)
-- Alarm sound on/off (default ON), Safe popup on/off (default ON),
-  Suspicious popup on/off (default ON). The red Phishing popup
-  cannot be turned off. Stored in `chrome.storage`.
+## Permissions — and why each one is needed
 
-## What v2 already did (kept)
-- Auto-scan on page load, 10-minute result cache, trusted-domain
-  exact-match override, lookalike/typosquat check (Levenshtein 1–2),
-  offline local-heuristic fallback, 3-tier verdict
-  Safe < 0.35 / Suspicious 0.35–0.75 / Phishing ≥ 0.75.
+Final list (v3.1). The old `http://127.0.0.1:8000/*` host permission
+and the `tabs` permission were **removed**: the backend is hosted,
+and nothing in the code needs `tabs` (`chrome.tabs.query` for the
+active tab's URL is covered by `activeTab` + the host permissions,
+and `chrome.tabs.sendMessage` needs no permission).
+
+| Permission | Why |
+|---|---|
+| `activeTab` | Lets the toolbar popup read the current tab's URL when you click the PhishGuard icon, so it can show/scan the site you are on. No install warning. |
+| `webNavigation` | Detects when a page finishes loading (`onCompleted`) so auto-scan can check it before you type anything. |
+| `scripting` | Injects `content.js` into the page to run the page-content check and show the 300×300 alert popup + alarm. |
+| `storage` | Saves settings, the login token/email, the 10-minute scan cache and your allow-list, locally in Chrome. |
+| Host: `http://*/*`, `https://*/*` | Phishing sites can be on any domain, so auto-scan, content injection and the alert must work on every http/https page. Also covers calls to the hosted backend API. No page content is sent anywhere; only the URL goes to `/predict`, only when logged in. |
 
 ## Files
 
 | File | Role |
 |---|---|
-| `manifest.json` | MV3, v3.0.0. Permissions: activeTab, tabs, webNavigation, storage, scripting. Hosts: `http://127.0.0.1:8000/*`, `http://*/*`, `https://*/*`. |
-| `detector.js` | Shared detection: backend, local heuristic, `scoreSiteSignals()` + `combineUrlAndSite()`, verdict mapping, trusted list, lookalike check, settings (incl. sound/popup toggles). |
-| `content.js` | NEW v3: `collectSiteSignals()` (page-content checks) + `showAlert()` (300×300 px popup) + Web Audio alarm (`playAlarm`). Injected by the background worker on scannable pages; does nothing until asked. |
-| `background.js` | Auto-scan, URL score → site signals (1.5 s timeout, URL-only if the page does not answer) → combined verdict → badge + alert popup. No more full-page redirect. |
-| `popup.html` / `popup.js` / `popup.css` | Toolbar popup. Manual Scan now goes through the background worker so the site check runs too. |
-| `warning.html` / `warning.js` | LEGACY full-page warning — kept, no longer used automatically. |
-| `options.html` / `options.js` | API URL, auto-scan, thresholds, trusted list, + v3 sound/popup toggles, Test connection, Clear scan cache. |
+| `manifest.json` | MV3, v3.1.0, icons + `action.default_icon`, permissions above. |
+| `icon16/32/48/128.png` | PG logo icons (white background) generated from the website `logo.png`. |
+| `detector.js` | Shared detection + auth: backend `/predict` with Bearer token, offline heuristic, site-signal scoring/combining, captcha proof-of-work, login/logout, settings. |
+| `content.js` | Page-content signals (`collectSiteSignals`), 300×300 alert (`showAlert`), Web Audio alarm. Injected on scannable pages; does nothing until asked. |
+| `background.js` | Auto-scan, URL score → site signals → combined verdict → badge + alert. Cache clearing preserves the login token. |
+| `popup.html` / `popup.js` / `popup.css` | Toolbar popup: login prompt when logged out, account line when logged in, manual scan via the background worker. |
+| `options.html` / `options.js` | Account login (one-click robot check) / logout, API URL, toggles, thresholds, trusted list, Test connection, Clear scan cache. |
+| `warning.html` / `warning.js` | Legacy full-page warning — kept, not used automatically. |
 | `README.md` | This file. |
-| `COMPLETE_SETUP.md` | Full setup, how site detection scores, popup + sound behaviour, dataset and algorithm. |
+| `COMPLETE_SETUP.md` | Older v3 setup/scoring notes (pre-login; this README wins where they differ). |
 
-## How to load it (unpacked)
+## Install manually (unpacked)
 
-1. Remove or turn off the v2 extension first (same name, or Chrome
-   will show two PhishGuard icons) — `chrome://extensions` → Remove
-   on the v2 card.
-2. Open Chrome → `chrome://extensions` → Developer mode ON.
-3. Click **Load unpacked** and select this `extension-v3/` folder
-   (the folder containing `manifest.json`).
-4. Pin PhishGuard in the toolbar.
+1. Remove or turn off any older PhishGuard extension first
+   (`chrome://extensions` → Remove), or Chrome will show two icons.
+2. Open Chrome → `chrome://extensions` → **Developer mode** ON.
+3. Click **Load unpacked** and select this folder (the one
+   containing `manifest.json`).
+4. Pin PhishGuard in the toolbar, then log in from the popup /
+   options page for the ML check.
 
 No build step, no bundler, no `npm install` — plain HTML/CSS/JS.
 
-## How to test
+## Chrome Web Store note
 
-Start the backend first (or test offline — the local + site checks
-still work). Then visit test pages and watch the popup:
+This build is ready to zip for the Web Store (icons, minimal
+permissions, accurate description), but publishing needs a Chrome
+Web Store developer account (one-time US$5 registration fee) and a
+privacy-policy URL, plus store listing assets (screenshots, promo
+images) and the single-purpose / permission justifications above.
+Until then, install unpacked as described. Note the broad host
+permissions (`http://*/*`, `https://*/*`) will draw reviewer
+scrutiny — the justification is in the table above: phishing pages
+can live on any domain, and only the URL is ever sent, only when
+logged in.
 
-| Test | Expected |
-|---|---|
-| `https://www.google.com/` | Green 300×300 popup, SAFE, ~0–2%, no sound, closes itself in ~4 s |
-| `https://www.wikipedia.org/` | Green SAFE popup, no sound |
-| `https://goog1e-login.com/` | Red or yellow popup (URL-only: Suspicious 68% offline; Phishing with backend or with a login form on the page) |
-| `http://192.168.1.1/login` | Red Phishing popup + 3 loud beeps |
-| `https://paypal-secure-verify.xyz/login` | Red Phishing popup + alarm |
-| `https://bit.ly/3example` | Yellow Suspicious popup, 1 soft beep |
-| `https://google.com.evil.com/login` | Yellow Suspicious popup |
-| Fake login page test: any page with a password box that says "PayPal" in the title but is not paypal.com | Red Phishing popup — site check raises it even if the URL looked Safe |
-
-Also test the toggles: Options → turn Alarm sound off → Phishing
-popup shows with no sound; turn Safe popup off → Safe sites only
-change the badge.
-
-## Test results (Node, backend down — local heuristic)
-
-URL-only, same 11 URLs as v2: **10 PASS, 1 CLOSE, 0 FAIL**.
-The CLOSE is `goog1e-login.com` at Suspicious 0.68 (expected
-Phishing) — flagged in the safe direction, same as v2 offline; with
-the backend up it scored Phishing 1.00, and with a login form on the
-page the site check raises it to Phishing.
-
-Site-content cases (fake signal sets, as `collectSiteSignals()`
-would return): **6 PASS, 0 FAIL** — safe page with no form stays
-Safe (0.05); PayPal-claim login page → Phishing 0.98; cross-domain
-form action → Phishing 0.98; **Safe URL + password-stealing form →
-Phishing 0.80** (the key rule); trusted google.com login stays Safe;
-a single weak signal (favicon only, +0.05) does not flip a verdict.
-
-## API contract (unchanged from v2)
+## API contract
 
 ```
-POST {apiUrl}   default: http://127.0.0.1:8000/predict
-{"url": "https://example.com/login"}
+GET  {base}/captcha
+→ { captcha_id, challenge, difficulty, expires_in }
+   Solve: prefix = hex SHA-256(challenge); find nonce so
+   SHA-256(prefix + ":" + nonce) has `difficulty` leading zero bits.
+   Challenge must be ≥ 0.8 s old when submitted (UI waits ~900 ms).
+
+POST {base}/auth/login   { email, password, captcha_id, captcha_answer }
+→ { token, user }        (user may include email, plan, token_balance)
+
+POST {base}/auth/logout  Authorization: Bearer <token>   (revokes token)
+
+POST {base}/predict      Authorization: Bearer <token>
+{ "url": "https://example.com/login", "use_token": false }
 → { verdict, probability / phishing_probability, indicators,
-    decision_source, model_version }
+    decision_source, model_version }     401 when logged out/revoked
 ```
+`{base}` is the API URL setting minus the trailing `/predict`;
+default `https://phishguard-production-59e06653.up.railway.app`.
 Safe < 0.35 / Suspicious 0.35–0.75 / Phishing ≥ 0.75, 3 s timeout,
-local fallback when offline. The backend is unchanged in v3.
+offline local fallback when logged out, on 401, or unreachable.
 
 ## Known limits (honest, not hidden)
+
 - Site checks are **heuristics, not a full ML page classifier** —
-  they look for password forms, brand words and cross-domain form
-  actions. A phishing page with no form and no brand words will not
-  be caught by the site layer (the URL layer still applies).
-- **Sound may be blocked by Chrome** until the user has clicked or
-  typed on the page once (autoplay policy). The popup still shows;
-  the Stop Sound button and the Options toggle always work.
-- **3×3 inch is approximate**: 300 px at 96 dpi is 3.125 inch; on
-  high-DPI screens the physical size varies, the pixel size is fixed.
-- Auto-scan runs on `onCompleted` (after the page loads) — a very
-  fast page can render briefly before the popup. The popup still
-  stops you before you type anything.
+  a phishing page with no form and no brand words will not be caught
+  by the site layer (the URL layer still applies).
+- Logged out, verdicts are heuristic-only and weaker than the ML
+  model — log in for the full check.
+- **Sound may be blocked by Chrome** until you have clicked or typed
+  on the page once (autoplay policy). The popup still shows.
+- **3×3 inch is approximate**: 300 px at 96 dpi is 3.125 inch.
+- Auto-scan runs after the page loads — a very fast page can render
+  briefly before the popup, which still stops you before you type.
 - The badge is per-tab, the cache lasts 10 minutes per URL, and the
   alert shows once per URL per session for Phishing/Suspicious.

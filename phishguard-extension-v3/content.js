@@ -219,7 +219,7 @@
       ? { bg: '#d92b3a', fg: '#ffffff', sub: '#ffd7db', btn: '#ffffff', btnFg: '#b4232f' }
       : isSafe
         ? { bg: '#1f9d63', fg: '#ffffff', sub: '#d2f5e3', btn: '#ffffff', btnFg: '#147a4b' }
-        : { bg: '#f5c518', fg: '#1a1a1a', sub: '#4d3d00', btn: '#1a1a1a', btnFg: '#f5c518' };
+        : { bg: '#f59e0b', fg: '#1a1a1a', sub: '#4d3200', btn: '#0b2a5b', btnFg: '#ffffff' };
 
     var backdrop = document.createElement('div');
     backdrop.id = 'phishguard-alert-backdrop';

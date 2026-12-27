@@ -1,4 +1,8 @@
-/* PhishGuard popup.js v3 — 3-tier verdict + offline fallback + site check.
+/* PhishGuard popup.js v3.1 — 3-tier verdict + site check.
+ * ML backend check requires login (options page); logged out, the
+ * popup shows a login prompt and results come from the offline
+ * heuristic only. A 401 clears the token (detector.js) and the
+ * result comes back authStatus:'session_expired'.
  * Manual Scan now goes through the background worker (SCAN_URL) so the
  * v3 SITE check runs as well as the URL check. The popup still shows
  * the cached auto-scan result immediately on open.
@@ -23,6 +27,8 @@
   var offlineNoteEl = document.getElementById('offlineNote');
   var apiStatusEl = document.getElementById('apiStatus');
   var apiDot = document.getElementById('apiDot');
+  var loginPromptEl = document.getElementById('loginPrompt');
+  var accountLineEl = document.getElementById('accountLine');
 
   var currentUrl = '';
   var currentTabId = null;
@@ -47,18 +53,49 @@
 
   function setApiStatus(connected, source) {
     if (connected) {
-      apiStatusEl.textContent = 'CONNECTED';
-      apiDot.style.background = '#37d69a';
-      apiDot.style.boxShadow = '0 0 9px #37d69a';
-    } else if (source === 'local') {
+      apiStatusEl.textContent = 'ML BACKEND CONNECTED';
+      apiDot.style.background = '#1f9d63';
+      apiDot.style.boxShadow = '0 0 9px #1f9d63';
+    } else if (source === 'logged_out' || source === 'session_expired') {
+      apiStatusEl.textContent = 'OFFLINE — LOG IN FOR ML CHECK';
+      apiDot.style.background = '#f59e0b';
+      apiDot.style.boxShadow = '0 0 9px #f59e0b';
+    } else if (source === 'local' || source === 'offline') {
       apiStatusEl.textContent = 'OFFLINE — LOCAL CHECK';
-      apiDot.style.background = '#d9a400';
-      apiDot.style.boxShadow = '0 0 9px #d9a400';
+      apiDot.style.background = '#f59e0b';
+      apiDot.style.boxShadow = '0 0 9px #f59e0b';
     } else {
       apiStatusEl.textContent = 'CHECKING…';
-      apiDot.style.background = '#6b7a90';
+      apiDot.style.background = '#0b2a5b';
       apiDot.style.boxShadow = 'none';
     }
+  }
+
+  function showLoginPrompt(show, expired) {
+    if (show) {
+      loginPromptEl.querySelector('p').innerHTML = expired
+        ? '<b>Session expired — log in again for the ML check.</b> Right now PhishGuard is using its offline heuristic only.'
+        : '<b>Log in for the ML check.</b> Right now PhishGuard is using its offline heuristic only.';
+      loginPromptEl.classList.remove('hidden');
+      accountLineEl.classList.add('hidden');
+    } else {
+      loginPromptEl.classList.add('hidden');
+    }
+  }
+
+  function refreshAccountLine() {
+    return PhishGuard.getAuth().then(function (auth) {
+      if (auth.token) {
+        showLoginPrompt(false);
+        accountLineEl.textContent = 'ML check ON — logged in as ' + (auth.email || 'your account');
+        accountLineEl.classList.remove('hidden');
+        setApiStatus(true);
+      } else {
+        showLoginPrompt(true, false);
+        setApiStatus(false, 'logged_out');
+      }
+      return auth;
+    });
   }
 
   function renderResult(result) {
@@ -71,8 +108,8 @@
     probabilityEl.textContent = probability + '%';
     progressBar.style.width = probability + '%';
     progressBar.style.background =
-      result.verdict === 'Phishing' ? '#ef5968' :
-      result.verdict === 'Suspicious' ? '#d9a400' : '#37d69a';
+      result.verdict === 'Phishing' ? '#d92b3a' :
+      result.verdict === 'Suspicious' ? '#f59e0b' : '#1f9d63';
     riskBadge.textContent = ui.badge;
 
     resultEl.className = 'result ' + result.verdict.toLowerCase();
@@ -94,16 +131,24 @@
       ? new Date(result.scannedAt).toLocaleTimeString()
       : new Date().toLocaleTimeString();
 
-    if (result.source === 'local' || result.backendAvailable === false) {
+    if (result.authStatus === 'logged_out' || result.authStatus === 'session_expired') {
+      var expired = result.authStatus === 'session_expired';
+      offlineNoteEl.textContent = expired
+        ? 'Your session expired, so this result is from the offline heuristic, not the ML model. Log in again for the ML check.'
+        : 'You are not logged in, so this result is from the offline heuristic, not the ML model. Log in for the ML check.';
+      offlineNoteEl.classList.remove('hidden');
+      setApiStatus(false, result.authStatus);
+      showLoginPrompt(true, expired);
+    } else if (result.source === 'local' || result.backendAvailable === false) {
       offlineNoteEl.textContent =
-        'Backend is offline — this result is from the built-in local check, not the ML model. ' +
-        'Start the backend (or set its URL in Settings) for the full model verdict.';
+        'Backend is unreachable — this result is from the built-in local check, not the ML model. ' +
+        'Check your connection (or the API URL in Settings) for the full model verdict.';
       offlineNoteEl.classList.remove('hidden');
       setApiStatus(false, 'local');
     } else if (result.source === 'trusted') {
       offlineNoteEl.textContent = '';
       offlineNoteEl.classList.add('hidden');
-      setApiStatus(true);
+      refreshAccountLine(); // trusted verdict needs no backend; show real auth state
     } else {
       offlineNoteEl.textContent = '';
       offlineNoteEl.classList.add('hidden');
@@ -180,5 +225,10 @@
     chrome.runtime.openOptionsPage();
   });
 
+  document.getElementById('loginButton').addEventListener('click', function () {
+    chrome.runtime.openOptionsPage(); // login lives on the options page
+  });
+
+  refreshAccountLine();
   loadCurrentTab();
 })();

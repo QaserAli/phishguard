@@ -6,42 +6,117 @@
     <title>PhishGuard Settings</title>
     <style>
         * { box-sizing: border-box; }
-        body { margin: 0; background: #0b1220; color: #e8eef9; font-family: "Segoe UI", Arial, sans-serif; }
-        main { max-width: 640px; margin: 0 auto; padding: 32px 20px; }
+        body { margin: 0; background: #ffffff; color: #16283f; font-family: "Segoe UI", Arial, sans-serif; }
+        header { background: #0b2a5b; color: #fff; border-bottom: 4px solid #f59e0b; }
+        .header-inner { max-width: 640px; margin: 0 auto; padding: 22px 20px; display: flex; align-items: center; gap: 14px; }
+        .header-inner img { width: 52px; height: 52px; border-radius: 12px; background: #fff; }
         h1 { font-size: 24px; margin: 0 0 4px; }
-        p.sub { color: #8295b2; margin: 0 0 24px; line-height: 1.5; }
-        .card { background: #121f32; border: 1px solid #263b57; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
-        .card h2 { font-size: 14px; margin: 0 0 12px; letter-spacing: 0.5px; color: #8da5c4; }
-        label { display: block; font-size: 13px; margin: 12px 0 6px; color: #bdcbe0; }
-        input[type="text"], input[type="url"], input[type="number"] {
-            width: 100%; padding: 10px; background: #0c1727; color: #e8eef9;
-            border: 1px solid #263b57; border-radius: 8px; font-size: 13px;
+        p.sub { color: #c7d6ee; margin: 0; line-height: 1.5; font-size: 13px; }
+        main { max-width: 640px; margin: 0 auto; padding: 24px 20px 32px; }
+        .card { background: #fff; border: 1px solid #d7e1f0; border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(11,42,91,0.06); }
+        .card h2 { font-size: 14px; margin: 0 0 12px; letter-spacing: 0.5px; color: #0b2a5b; }
+        label { display: block; font-size: 13px; margin: 12px 0 6px; color: #33475f; font-weight: 600; }
+        input[type="text"], input[type="url"], input[type="number"],
+        input[type="email"], input[type="password"] {
+            width: 100%; padding: 10px; background: #fff; color: #16283f;
+            border: 1px solid #b9c9de; border-radius: 8px; font-size: 13px;
         }
+        input:focus { outline: 2px solid #f59e0b; outline-offset: 1px; border-color: #0b2a5b; }
         .row { display: flex; gap: 16px; }
         .row > div { flex: 1; }
         .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-        .toggle-row p { margin: 4px 0 0; color: #8295b2; font-size: 12px; line-height: 1.5; }
-        input[type="checkbox"] { width: 20px; height: 20px; accent-color: #338df4; }
-        button { padding: 11px 18px; border-radius: 9px; font-size: 13px; font-weight: 700; cursor: pointer; border: 1px solid #4a9bff; background: linear-gradient(110deg, #176de0, #338df4); color: #fff; }
-        button.secondary { background: transparent; color: #65b8ff; }
-        .actions { display: flex; gap: 10px; flex-wrap: wrap; }
-        #status { margin-top: 12px; font-size: 13px; line-height: 1.5; min-height: 20px; }
-        #status.ok { color: #55dfae; }
-        #status.bad { color: #ff8c96; }
-        ul.trusted { margin: 8px 0 0; padding-left: 20px; color: #bdcbe0; font-size: 13px; line-height: 1.7; columns: 2; }
-        .hint { color: #7286a3; font-size: 12px; line-height: 1.5; margin-top: 8px; }
+        .toggle-row p { margin: 4px 0 0; color: #5b6f88; font-size: 12px; line-height: 1.5; }
+        input[type="checkbox"] { width: 20px; height: 20px; accent-color: #0b2a5b; flex-shrink: 0; }
+        button { padding: 11px 18px; border-radius: 9px; font-size: 13px; font-weight: 700; cursor: pointer; border: 1px solid #0b2a5b; background: #0b2a5b; color: #fff; }
+        button:hover { background: #123a78; }
+        button:disabled { opacity: 0.55; cursor: wait; }
+        button.secondary { background: #fff; color: #0b2a5b; }
+        button.amber { background: #f59e0b; border-color: #f59e0b; color: #1a1a1a; }
+        button.amber:hover { background: #f7ac2e; }
+        .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        #status, #loginStatus, #testResult { margin-top: 12px; font-size: 13px; line-height: 1.5; min-height: 20px; }
+        .ok { color: #147a4b; }
+        .bad { color: #b4232f; }
+        ul.trusted { margin: 8px 0 0; padding-left: 20px; color: #33475f; font-size: 13px; line-height: 1.7; columns: 2; }
+        .hint { color: #5b6f88; font-size: 12px; line-height: 1.5; margin-top: 8px; }
+        a { color: #0b2a5b; font-weight: 600; }
+        .hidden { display: none !important; }
+        /* One-click "I'm not a robot" */
+        .robot {
+            display: flex; align-items: center; gap: 12px; margin-top: 16px;
+            padding: 14px; border: 1px solid #b9c9de; border-radius: 10px;
+            background: #f6f9fd; cursor: pointer; user-select: none; max-width: 340px;
+        }
+        .robot-box {
+            width: 26px; height: 26px; flex-shrink: 0; border-radius: 5px;
+            border: 2px solid #8aa3c0; background: #fff; display: grid; place-items: center;
+            font-size: 18px; font-weight: 800; color: #1f9d63;
+        }
+        .robot.done .robot-box { border-color: #1f9d63; }
+        .robot .spinner {
+            width: 16px; height: 16px; border-radius: 50%;
+            border: 3px solid #d7e1f0; border-top-color: #f59e0b;
+            animation: spin 0.7s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .robot-label { font-size: 14px; font-weight: 600; color: #16283f; }
+        .robot-note { font-size: 11px; color: #5b6f88; margin-top: 2px; }
+        .account-line { font-size: 14px; line-height: 1.7; color: #16283f; }
+        .account-line b { color: #0b2a5b; }
+        .plan-badge { display: inline-block; padding: 2px 9px; border-radius: 20px; background: #f59e0b; color: #1a1a1a; font-size: 11px; font-weight: 800; letter-spacing: 0.4px; }
     </style>
 </head>
 <body>
+<header>
+    <div class="header-inner">
+        <img src="icon128.png" alt="PhishGuard logo">
+        <div>
+            <h1>PhishGuard Settings</h1>
+            <p class="sub">v3.1 — log in for the ML backend check; offline heuristic + page-content check when logged out. Small 3×3 inch alert popup (red + alarm / amber / green, no alarm).</p>
+        </div>
+    </div>
+</header>
 <main>
-    <h1>🛡️ PhishGuard Settings</h1>
-    <p class="sub">PhishGuard v3.0 — site + URL detection, small 3×3 inch alert popup (red + alarm / yellow / green, no alarm), and an offline local check when the backend is down.</p>
+    <section class="card" id="accountCard">
+        <h2>ACCOUNT — ML CHECK LOGIN</h2>
+
+        <div id="loggedOutView">
+            <p class="hint" style="margin-top:0;">The ML model check needs your PhishGuard account. Without login, PhishGuard still protects you with its offline heuristic and page-content check.</p>
+            <label for="loginEmail">Email</label>
+            <input type="email" id="loginEmail" autocomplete="username" placeholder="you@example.com">
+            <label for="loginPassword">Password</label>
+            <input type="password" id="loginPassword" autocomplete="current-password" placeholder="Your PhishGuard password">
+
+            <div class="robot" id="robotBox" role="checkbox" aria-checked="false" tabindex="0" aria-label="I'm not a robot">
+                <div class="robot-box" id="robotTick"></div>
+                <div>
+                    <div class="robot-label">I'm not a robot</div>
+                    <div class="robot-note" id="robotNote">One click — no typing, no puzzles.</div>
+                </div>
+            </div>
+
+            <div class="actions" style="margin-top: 16px;">
+                <button id="loginBtn" type="button" class="amber">Log in</button>
+                <span class="hint" style="margin:0;">No account? <a href="https://phishguard-protect.netlify.app/signup" target="_blank" rel="noopener">Sign up free</a></span>
+            </div>
+        </div>
+
+        <div id="loggedInView" class="hidden">
+            <p class="account-line" id="accountLine"></p>
+            <p class="hint">ML backend check is ON for scans. Logging out revokes this token on the server and returns PhishGuard to the offline check.</p>
+            <div class="actions" style="margin-top: 12px;">
+                <button id="logoutBtn" type="button" class="secondary">Log out</button>
+            </div>
+        </div>
+
+        <p id="loginStatus" aria-live="polite"></p>
+    </section>
 
     <section class="card">
         <h2>BACKEND API</h2>
         <label for="apiUrl">API URL (POST /predict)</label>
         <input type="url" id="apiUrl" placeholder="https://phishguard-production-59e06653.up.railway.app/predict">
-        <p class="hint">Default is your local backend. When the hosted API is ready, paste its /predict URL here and the extension, website and app will all use it.</p>
+        <p class="hint">Default is the hosted PhishGuard backend. Login, captcha and logout use the same host (the part before <b>/predict</b>). Only change this if you run your own backend.</p>
         <div class="actions" style="margin-top: 14px;">
             <button id="testBtn" type="button">Test connection</button>
             <button id="clearCacheBtn" type="button" class="secondary">Clear scan cache</button>
@@ -50,25 +125,25 @@
     </section>
 
     <section class="card">
-        <h2>ALERT POPUP &amp; SOUND (v3)</h2>
+        <h2>ALERT POPUP &amp; SOUND</h2>
         <div class="toggle-row">
             <div>
-                <label for="alarmSound" style="margin: 0; color: #e8eef9; font-size: 14px;">Alarm sound</label>
+                <label for="alarmSound" style="margin: 0; font-size: 14px;">Alarm sound</label>
                 <p>On: Phishing plays 3 loud beeps, Suspicious plays 1 soft beep, Safe is silent. Off: no sound at all. Chrome may block sound until you have clicked on the page once.</p>
             </div>
             <input type="checkbox" id="alarmSound">
         </div>
         <div class="toggle-row" style="margin-top: 12px;">
             <div>
-                <label for="showSafePopup" style="margin: 0; color: #e8eef9; font-size: 14px;">Show green Safe popup</label>
+                <label for="showSafePopup" style="margin: 0; font-size: 14px;">Show green Safe popup</label>
                 <p>On: a small green 300×300 px box appears briefly (about 4 seconds) for Safe sites, with no alarm. Off: Safe sites only change the toolbar badge.</p>
             </div>
             <input type="checkbox" id="showSafePopup">
         </div>
         <div class="toggle-row" style="margin-top: 12px;">
             <div>
-                <label for="showSuspiciousPopup" style="margin: 0; color: #e8eef9; font-size: 14px;">Show yellow Suspicious popup</label>
-                <p>On: a small yellow 300×300 px box appears for Suspicious sites. Off: only the yellow badge shows. The red Phishing popup cannot be turned off.</p>
+                <label for="showSuspiciousPopup" style="margin: 0; font-size: 14px;">Show amber Suspicious popup</label>
+                <p>On: a small amber 300×300 px box appears for Suspicious sites. Off: only the amber badge shows. The red Phishing popup cannot be turned off.</p>
             </div>
             <input type="checkbox" id="showSuspiciousPopup">
         </div>
@@ -79,7 +154,7 @@
         <h2>AUTO-SCAN</h2>
         <div class="toggle-row">
             <div>
-                <label for="autoScan" style="margin: 0; color: #e8eef9; font-size: 14px;">Scan pages automatically</label>
+                <label for="autoScan" style="margin: 0; font-size: 14px;">Scan pages automatically</label>
                 <p>When on, PhishGuard checks every page you visit and warns you before a phishing site loads.</p>
             </div>
             <input type="checkbox" id="autoScan">
@@ -98,7 +173,7 @@
                 <input type="number" id="phishingThreshold" min="0" max="1" step="0.05">
             </div>
         </div>
-        <p class="hint">Safe &lt; 0.35 · Suspicious 0.35–0.75 · Phishing ≥ 0.75. These are the defaults from the v2 threshold work. Only change them if you have validation data to back a new value.</p>
+        <p class="hint">Safe &lt; 0.35 · Suspicious 0.35–0.75 · Phishing ≥ 0.75. Only change them if you have validation data to back a new value.</p>
     </section>
 
     <section class="card">
