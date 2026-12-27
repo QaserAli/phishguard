@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Pricing — PhishGuard</title>
   <meta name="description" content="PhishGuard plans: Free 5 URL checks a month, Pro 100, Premium 1,000. The first 100 users get double limits.">
+  <link rel="icon" type="image/png" href="logo.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="brand" href="index.html"><span class="shield" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><path d="M32 4 55 12v16c0 16-10 27-23 32C19 55 9 44 9 28V12L32 4z" fill="#dbeafe" stroke="#2563eb" stroke-width="3"/><path d="M21 32.5 28.5 40 44 24" stroke="#2563eb" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><span class="brand-name">PhishGuard</span><br><span class="brand-tag">Check links before you click.</span></span></a>
+      <a class="brand" href="index.html"><span class="shield" aria-hidden="true"><img src="logo.png" alt=""></span><span><span class="brand-name">Phish<span class="brand-accent">Guard</span></span><br><span class="brand-tag">Link safety, explained clearly.</span></span></a>
       <button class="nav-toggle" id="nav-toggle" aria-label="Open menu" aria-expanded="false">☰</button>
       <nav class="main-nav" id="main-nav" aria-label="Main navigation"><a href="index.html" data-nav="index">Home</a><a href="scan.html" data-nav="scan">Scan</a><a href="pricing.html" data-nav="pricing">Pricing</a><a href="tokens.html" data-nav="tokens">Tokens</a><a href="about.html" data-nav="about">About</a><a href="details.html" data-nav="details">Details</a></nav>
       <div class="header-right">
@@ -69,7 +70,7 @@
         <tr><th>Counting</th><td>The backend counts every successful check per user per calendar month. Usage resets on the 1st. A blocked check (over the limit) does not run the model and is not counted.</td></tr>
         <tr><th>Early Bird</th><td>The first 100 registered users get double their monthly limit, plus a badge on their account.</td></tr>
         <tr><th>Out of checks?</th><td>Upgrade above, wait for next month, or use a <a href="tokens.html">token</a> for an extra scan.</td></tr>
-        <tr><th>Payment</th><td>Not included in this version — changing plan is a demo switch. Real payment (for example Stripe) is future work. Do not charge real money with this version.</td></tr>
+        <tr><th>Payment</th><td>Billing is being introduced; until then, plan changes are complimentary and no payment is taken.</td></tr>
       </table>
       <p class="muted small">If you are not logged in, choosing a plan takes you to sign up with that plan already selected.</p>
     </section>
@@ -90,7 +91,7 @@
       <div><h3>Product</h3><ul><li><a href="scan.html">Scan a URL</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="tokens.html">Tokens</a></li><li><a href="account.html">Account</a></li></ul></div>
       <div><h3>Learn</h3><ul><li><a href="about.html">About</a></li><li><a href="details.html">How it works</a></li><li><a href="login.html">Log in</a></li><li><a href="signup.html">Sign up</a></li></ul></div>
     </div>
-    <div class="wrap"><p class="muted small">PhishGuard Website v5 · Safe &amp; Smooth · Backend v3.1 (ExtraTrees) · Dataset: PhiUSIIL, UCI 967 · Demo — no payment is taken.</p></div>
+    <div class="wrap"><p class="muted small">Privacy: only the URL you submit is sent for analysis; page content and passwords are never requested. PhishGuard provides a risk assessment, not a guarantee — always verify unexpected requests through official channels.</p></div>
   </footer>
   <script src="nav.js"></script>
   <script src="app.js"></script>

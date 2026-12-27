@@ -118,7 +118,7 @@ function getTokenHistory() { return storeJson(TOKEN_HISTORY_KEY, []); }
 function addTokens(n, reason) {
   var balance = getTokenBalance() + n;
   setTokenBalance(balance);
-  logTokenEvent(n, reason || ('Token pack: +' + n + ' tokens (demo, no payment)'));
+  logTokenEvent(n, reason || ('Token pack: +' + n + ' tokens (complimentary)'));
   return balance;
 }
 function spendToken(reason) {
@@ -182,6 +182,11 @@ async function predictUrl(url, token, useToken) {
     err.kind = response.status === 401 ? 'unauthorized' : response.status === 429 ? 'limit' : response.status === 422 ? 'invalid' : response.status === 503 ? 'model' : 'http';
     err.status = response.status; throw err;
   }
+  return response.json();
+}
+async function fetchDomainInfo(url, token) {
+  var response = await fetch(API_BASE_URL + '/domain-info', { method: 'POST', headers: authHeaders(token), body: JSON.stringify({ url: url }) });
+  if (!response.ok) throw new Error('Domain info HTTP ' + response.status);
   return response.json();
 }
 async function checkBackendHealth() {
@@ -330,7 +335,7 @@ if (typeof document !== 'undefined') {
         var token = getToken();
         if (!token) { location.href = 'signup.html?plan=' + plan; return; }
         button.disabled = true;
-        try { var data = await changePlan(token, plan); renderUser(data.user); alert('Plan changed to ' + plan + ' (demo switch — no payment was taken).'); }
+        try { var data = await changePlan(token, plan); renderUser(data.user); alert('Plan changed to ' + plan + ' (no payment was taken).'); }
         catch (e) { alert('Could not change plan: ' + e.message); }
         finally { button.disabled = false; }
       });
@@ -340,9 +345,9 @@ if (typeof document !== 'undefined') {
     document.querySelectorAll('.token-pack').forEach(function (button) {
       button.addEventListener('click', function () {
         var n = parseInt(button.getAttribute('data-tokens'), 10) || 0;
-        var balance = addTokens(n, 'Token pack: +' + n + ' tokens (demo, no payment)');
+        var balance = addTokens(n, 'Token pack: +' + n + ' tokens (complimentary)');
         renderTokens();
-        alert('Added ' + n + ' tokens (demo — no payment was taken). Your balance is now ' + balance + ' tokens.');
+        alert('Added ' + n + ' tokens (no payment was taken). Your balance is now ' + balance + ' tokens.');
       });
     });
 
@@ -375,6 +380,44 @@ if (typeof document !== 'undefined') {
         if (usageEl) usageEl.textContent = (info.usage ? 'Usage: ' + info.usage.used + ' / ' + info.usage.limit + ' this month (' + info.usage.plan + (info.usage.is_early_bird ? ', Early Bird ×2' : '') + ') · ' + info.usage.remaining + ' left · resets ' + info.usage.resets_on : '') + ((tokenUsed || info.paidWithToken) ? ' · Paid with 1 token.' : '');
         addHistory(url, info); renderHistory(); renderTokens();
       };
+      var renderDomainInfo = function (d) {
+        var box = $('domain-info'), body = $('domain-info-body');
+        if (!box || !body) return;
+        box.hidden = false;
+        if (!d || (!d.domain && !d.registered_at && !(d.ip_addresses || []).length)) {
+          body.innerHTML = '<p class="muted small">Domain information unavailable for this link.</p>';
+          return;
+        }
+        var rows = [];
+        var add = function (label, value) { if (value) rows.push('<div class="domain-row"><span class="domain-label">' + escapeHtml(label) + '</span><span class="domain-value">' + escapeHtml(value) + '</span></div>'); };
+        add('Domain', d.domain);
+        if (d.registered_at) {
+          var age = d.domain_age_days === null || d.domain_age_days === undefined ? '' :
+            d.domain_age_days < 365 ? ' · only ' + d.domain_age_days + ' days old' :
+            ' · ' + Math.floor(d.domain_age_days / 365) + ' years old';
+          add('Registered', d.registered_at + age);
+        }
+        add('Registrar', d.registrar);
+        add('Country', d.country);
+        add('IP address', (d.ip_addresses || []).join(', '));
+        add('Nameservers', (d.nameservers || []).join(', '));
+        var ssl = d.ssl || {};
+        if (ssl.has_ssl) add('SSL certificate', (ssl.valid === false ? 'Present but does not verify' : 'Valid') + (ssl.issuer ? ' · ' + ssl.issuer : '') + (ssl.expires_at ? ' · expires ' + ssl.expires_at + (ssl.days_left !== null && ssl.days_left !== undefined ? ' (' + ssl.days_left + ' days left)' : '') : ''));
+        else if (ssl.has_ssl === false) add('SSL certificate', 'None found');
+        var html = rows.join('');
+        if ((d.signals || []).length) html += '<ul class="indicators domain-signals">' + d.signals.map(function (x) { return '<li>' + escapeHtml(x) + '</li>'; }).join('') + '</ul>';
+        if (d.note) html += '<p class="muted small">' + escapeHtml(d.note) + '</p>';
+        body.innerHTML = html || '<p class="muted small">Domain information unavailable for this link.</p>';
+      };
+      var loadDomainInfo = function (url, token) {
+        var box = $('domain-info'), body = $('domain-info-body');
+        if (!box || !body) return;
+        box.hidden = false;
+        body.innerHTML = '<p class="muted small">Loading domain information…</p>';
+        fetchDomainInfo(url, token).then(renderDomainInfo).catch(function () {
+          body.innerHTML = '<p class="muted small">Domain information unavailable.</p>';
+        });
+      };
       var runCheck = async function (rawInput) {
         var url = normalizeUrl(rawInput);
         if (!url) { showError('Please paste a valid URL, for example <code>https://www.google.com/</code>.'); return; }
@@ -390,6 +433,7 @@ if (typeof document !== 'undefined') {
           var data = await predictUrl(url, token, useToken);
           if (useToken) spendToken('Scan paid with 1 token: ' + url);
           showResult(data, url, useToken);
+          loadDomainInfo(url, token);
           if (data.usage && currentUser) { currentUser.used_this_month = data.usage.used; currentUser.remaining_this_month = data.usage.remaining; updateUsage(currentUser); }
         } catch (e) {
           if (e.kind === 'offline') showError('<strong>Backend offline.</strong> Start Backend v3.1 first, check <code>https://phishguard-production-59e06653.up.railway.app/health</code> says healthy, and try again. No verdict is shown when the backend is offline.');
@@ -426,7 +470,7 @@ if (typeof module !== 'undefined' && module.exports) {
     addTokens: addTokens, spendToken: spendToken, tokenBalanceAfter: tokenBalanceAfter,
     getTokenHistory: getTokenHistory, getHistory: getHistory, addHistory: addHistory,
     signup: signup, login: login, fetchMe: fetchMe, changePlan: changePlan,
-    predictUrl: predictUrl, checkBackendHealth: checkBackendHealth,
+    predictUrl: predictUrl, fetchDomainInfo: fetchDomainInfo, checkBackendHealth: checkBackendHealth,
     API_BASE_URL: API_BASE_URL, WELCOME_TOKENS: WELCOME_TOKENS
   };
 }

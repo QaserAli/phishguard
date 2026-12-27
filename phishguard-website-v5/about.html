@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>About — PhishGuard</title>
   <meta name="description" content="About PhishGuard: why it was built, who it is for, and what it does — in plain language, for everyone, everywhere.">
+  <link rel="icon" type="image/png" href="logo.png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="brand" href="index.html"><span class="shield" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><path d="M32 4 55 12v16c0 16-10 27-23 32C19 55 9 44 9 28V12L32 4z" fill="#dbeafe" stroke="#2563eb" stroke-width="3"/><path d="M21 32.5 28.5 40 44 24" stroke="#2563eb" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><span class="brand-name">PhishGuard</span><br><span class="brand-tag">Check links before you click.</span></span></a>
+      <a class="brand" href="index.html"><span class="shield" aria-hidden="true"><img src="logo.png" alt=""></span><span><span class="brand-name">Phish<span class="brand-accent">Guard</span></span><br><span class="brand-tag">Link safety, explained clearly.</span></span></a>
       <button class="nav-toggle" id="nav-toggle" aria-label="Open menu" aria-expanded="false">☰</button>
       <nav class="main-nav" id="main-nav" aria-label="Main navigation"><a href="index.html" data-nav="index">Home</a><a href="scan.html" data-nav="scan">Scan</a><a href="pricing.html" data-nav="pricing">Pricing</a><a href="tokens.html" data-nav="tokens">Tokens</a><a href="about.html" data-nav="about">About</a><a href="details.html" data-nav="details">Details</a></nav>
       <div class="header-right">
@@ -27,12 +28,12 @@
   <main class="wrap">
     <div class="page-head">
       <h1>About PhishGuard</h1>
-      <p>Phishing is one of the most common ways people lose accounts and money online — a fake login page that looks almost exactly like the real one. PhishGuard was built so anyone can check a link before they click it.</p>
+      <p>Phishing remains one of the most common routes to account takeover and financial loss: a convincing imitation of a familiar login page, delivered by message or email. PhishGuard gives anyone a fast way to assess a link before opening it.</p>
     </div>
 
     <section class="card">
       <h2>Our mission</h2>
-      <p>Make a phishing check as easy as pasting a link — and as clear as three words: <strong>Safe, Suspicious, or Phishing</strong>. No technical knowledge needed, no warning page you have to understand, just a verdict, a score, and the reasons.</p>
+      <p>Make link verification straightforward and transparent: paste an address, receive a Safe, Suspicious, or Phishing assessment, and see the score, the indicators, and the domain's background.</p>
       <p class="read-aloud">“PhishGuard is a phishing URL detector that gives a clear, explainable answer for any website: Safe, Suspicious, or Phishing, with a probability score and the reasons behind it.”</p>
     </section>
 
@@ -41,7 +42,7 @@
         <h2>Who it is for</h2>
         <ul>
           <li><strong>Everyone who clicks links</strong> — in email, chat, social media, and text messages.</li>
-          <li><strong>Students and teachers</strong> — a clear demo of how machine learning can help with security.</li>
+          <li><strong>Professionals and teams</strong> — a quick second opinion before acting on an unexpected link.</li>
           <li><strong>Small teams</strong> — check a suspicious link before sharing it with colleagues or customers.</li>
           <li><strong>People in any country</strong> — the site is in simple English, works on phones, and needs no special software.</li>
         </ul>
@@ -58,14 +59,14 @@
     </section>
 
     <section class="card">
-      <h2>How the project is built</h2>
-      <p>One FastAPI backend serves the Chrome extension, this website, and later the mobile app — all on the same <code>/predict</code> endpoint. The model is an ExtraTrees classifier trained on the PhiUSIIL phishing URL dataset (UCI 967). The website adds no detection code of its own; it is the friendly face of the same backend.</p>
+      <h2>How the service is built</h2>
+      <p>A single analysis service powers this website and the Chrome extension. Its ExtraTrees model was trained on 235,370 labelled URLs from the PhiUSIIL dataset (UCI 967), and each scan is supplemented with domain registration, DNS and SSL information.</p>
       <p><a class="btn" href="details.html">See the dataset, algorithm and results →</a> <a class="btn btn-ghost" href="scan.html">Try a scan →</a></p>
     </section>
 
     <section class="card">
-      <h2>Contact and next steps</h2>
-      <p class="muted">This is a student project, built for learning and demonstration. The next steps are a mobile app, real payment for Pro and Premium, and password reset / email verification. If you are using it for a presentation, start on the <a href="index.html">Home page</a>, scan <code>https://goog1e-login.com/</code> (Phishing) and <code>https://www.google.com/</code> (Safe), and finish on the <a href="details.html">Details page</a> with the measured results.</p>
+      <h2>Roadmap</h2>
+      <p class="muted">Planned improvements include a mobile app, integrated billing for paid plans, and account recovery with email verification. Feedback on verdict accuracy is welcome — it directly informs future model updates.</p>
     </section>
   </main>
 
@@ -75,7 +76,7 @@
       <div><h3>Product</h3><ul><li><a href="scan.html">Scan a URL</a></li><li><a href="pricing.html">Pricing</a></li><li><a href="tokens.html">Tokens</a></li><li><a href="account.html">Account</a></li></ul></div>
       <div><h3>Learn</h3><ul><li><a href="about.html">About</a></li><li><a href="details.html">How it works</a></li><li><a href="login.html">Log in</a></li><li><a href="signup.html">Sign up</a></li></ul></div>
     </div>
-    <div class="wrap"><p class="muted small">PhishGuard Website v5 · Safe &amp; Smooth · Backend v3.1 (ExtraTrees) · Dataset: PhiUSIIL, UCI 967 · A safety product — do not enter real passwords on test sites.</p></div>
+    <div class="wrap"><p class="muted small">Privacy: only the URL you submit is sent for analysis; page content and passwords are never requested. PhishGuard provides a risk assessment, not a guarantee — always verify unexpected requests through official channels.</p></div>
   </footer>
   <script src="nav.js"></script>
   <script src="app.js"></script>

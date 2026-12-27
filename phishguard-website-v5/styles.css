@@ -317,3 +317,144 @@ li strong { color: #ffffff; }
   html { scroll-behavior: auto; }
 }
 .token-pack { letter-spacing: .01em; }
+
+/* Domain information card (scan result) */
+.domain-info { margin-top: 18px; padding: 16px 18px; border-radius: 16px; background: rgba(10, 22, 48, 0.55); border: 1px solid var(--card-border, rgba(125, 200, 255, 0.25)); box-shadow: inset 0 1px 0 rgba(210, 240, 255, 0.10); }
+.domain-info h3 { margin: 0 0 12px; }
+.domain-row { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid rgba(125, 200, 255, 0.12); }
+.domain-row:last-of-type { border-bottom: none; }
+.domain-label { color: var(--muted, #9fb4d8); font-size: 13px; font-weight: 650; white-space: nowrap; }
+.domain-value { text-align: right; word-break: break-word; }
+.domain-signals { margin-top: 12px; }
+@media (max-width: 640px) {
+  .domain-row { flex-direction: column; gap: 2px; }
+  .domain-value { text-align: left; }
+}
+
+/* ---------- Professional light theme (emerald / warm off-white) ----------
+ * Clean, restrained palette: warm off-white background, white cards,
+ * deep emerald-teal primary, slate-ink text, soft neutral borders.
+ * No neon glow, no grid. Verdict colours stay green / amber / red. */
+:root {
+  --bg: #faf8f3;
+  --bg-2: #f4f1ea;
+  --bg-soft: rgba(15, 118, 110, 0.06);
+  --panel: #ffffff;
+  --panel-solid: #ffffff;
+  --card-border: #e4dfd2;
+  --card-border-strong: #cfc8b4;
+  --text: #1c2b2a;
+  --muted: #52635f;
+  --muted-dim: #71827d;
+  --blue: #0f766e;
+  --blue-dark: #115e59;
+  --cyan: #0f766e;
+  --blue-soft: rgba(15, 118, 110, 0.14);
+  --blue-bg: #e6f4f1;
+  --green: #15803d;
+  --green-dark: #166534;
+  --green-bg: #dcfce7;
+  --green-soft: #f0fdf4;
+  --amber: #b45309;
+  --amber-bg: #fef3c7;
+  --amber-soft: #fffbeb;
+  --red: #b91c1c;
+  --red-bg: #fee2e2;
+  --red-soft: #fef2f2;
+  --shadow: 0 1px 3px rgba(28, 43, 42, 0.06), 0 8px 24px rgba(28, 43, 42, 0.05);
+  --shadow-hover: 0 2px 6px rgba(28, 43, 42, 0.08), 0 14px 34px rgba(28, 43, 42, 0.09);
+  --glow: 0 6px 18px rgba(15, 118, 110, 0.22);
+  --grad: linear-gradient(120deg, #0f766e 0%, #14957f 100%);
+}
+html { color-scheme: light; }
+body { background: linear-gradient(180deg, #f7f4ec 0%, var(--bg) 340px, var(--bg) 100%); background-attachment: scroll; }
+body::before { display: none; }
+::selection { background: rgba(15, 118, 110, 0.20); color: var(--text); }
+code { background: #eef3f1; color: #0b5a53; border-color: #d8e2dd; }
+a { color: #0f766e; }
+a:hover { color: #115e59; }
+strong, li strong, .brand-name, .stat strong, .probability { color: var(--text); }
+:focus-visible { outline-color: #0f766e; }
+.site-header { background: rgba(255, 255, 255, 0.92); box-shadow: 0 1px 0 var(--card-border); }
+.brand .shield { filter: none; }
+.main-nav a:hover { color: var(--text); background: var(--bg-soft); }
+.main-nav a.active { color: #0b5a53; background: var(--blue-bg); box-shadow: inset 0 0 0 1px rgba(15, 118, 110, 0.30); }
+.backend-status { background: #ffffff; }
+.dot { background: #a8b5b0; }
+.dot-green { background: #16a34a; box-shadow: none; }
+.dot-red { background: #dc2626; box-shadow: none; }
+.token-chip { color: #0b5a53; border-color: rgba(15, 118, 110, 0.35); }
+.token-chip:hover { color: #0b5a53; box-shadow: none; }
+.btn, button { border-color: rgba(11, 90, 83, 0.35); }
+.btn:hover, button:hover { box-shadow: 0 10px 24px rgba(15, 118, 110, 0.30); }
+.btn-ghost, .btn-secondary { background: #ffffff; color: var(--text); }
+.btn-ghost:hover, .btn-secondary:hover { background: #f2efe6; box-shadow: var(--shadow); }
+label { color: var(--text); }
+input[type="text"], input[type="email"], input[type="password"] {
+  background: #ffffff; color: var(--text); border-color: #d5cfbe;
+  box-shadow: inset 0 1px 3px rgba(28, 43, 42, 0.06);
+}
+input::placeholder { color: #93a39e; }
+input:focus { border-color: #0f766e; box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.18); }
+.card, .stat, .feature, .plan-card {
+  background: #ffffff; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.card:hover, .stat:hover, .feature:hover, .plan-card:hover { border-color: var(--card-border-strong); }
+.section-head h2::after { box-shadow: none; }
+.icon-chip {
+  color: #0f766e; background: #e6f4f1; border-color: #c9e4dc;
+  box-shadow: none;
+}
+.icon-chip.green { color: #15803d; background: #e9f7ee; border-color: #cbe9d4; box-shadow: none; }
+.icon-chip.amber { color: #b45309; background: #fdf3e0; border-color: #f0dfba; box-shadow: none; }
+.hero h1 { background: linear-gradient(100deg, #1c2b2a 20%, #0f766e 85%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: var(--text); }
+.hero-badge { border-color: #bbe3c8; box-shadow: none; }
+.hero-preview {
+  background: #ffffff; border-color: var(--card-border);
+  box-shadow: var(--shadow); -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.hero-preview::before { display: none; }
+.hero-shield-art { filter: none; }
+.trust-item { background: #faf8f3; }
+.trust-item strong { color: #0f766e; }
+.checker::before { display: none; }
+.result { background: #ffffff; }
+.result-safe { border-color: #bbe3c8; background: linear-gradient(160deg, #f0fdf4, #ffffff); box-shadow: var(--shadow); }
+.result-suspicious { border-color: #f0dfba; background: linear-gradient(160deg, #fffbeb, #ffffff); box-shadow: var(--shadow); }
+.result-phishing { border-color: #f3c2c2; background: linear-gradient(160deg, #fef2f2, #ffffff); box-shadow: var(--shadow); }
+.badge-safe { color: #166534; border-color: #bbe3c8; box-shadow: none; }
+.badge-suspicious { color: #92400e; border-color: #f0dfba; box-shadow: none; }
+.badge-phishing { color: #991b1b; border-color: #f3c2c2; box-shadow: none; }
+.risk-bar, .usage-bar { background: #ece8db; border-color: #ddd6c4; }
+.risk-fill, .risk-fill.suspicious, .risk-fill.phishing, .usage-fill { box-shadow: none; }
+.result-url { color: var(--text); }
+.error-box { border-color: #f3c2c2; color: #991b1b; }
+.notice-box { border-color: #c9e4dc; color: #0b5a53; }
+.loading { color: #0f766e; }
+.spinner { border-color: rgba(15, 118, 110, 0.25); border-top-color: #0f766e; }
+.plan-popular { border-color: #0f766e; background: linear-gradient(165deg, #f2faf7, #ffffff); box-shadow: var(--shadow); }
+.current-plan-tag { color: #15803d; }
+.plan-badge { color: #0b5a53; border-color: #c9e4dc; }
+.early-badge { color: #92400e; border-color: #f0dfba; }
+.token-balance { color: #0f766e; }
+th, td { border-bottom-color: #eae5d6; }
+tbody tr:hover { background: rgba(15, 118, 110, 0.04); }
+.history li { border-bottom-color: #eae5d6; }
+.demo-btn { background: #ffffff; }
+.demo-btn:hover { border-color: #0f766e; background: var(--blue-bg); box-shadow: none; }
+.tab-btn { background: #ffffff; }
+.tab-btn:hover { color: var(--text); background: #f2efe6; }
+.tab-btn.tab-active { border-color: rgba(11, 90, 83, 0.35); }
+.read-aloud { border-left-color: #0f766e; color: var(--text); }
+.site-footer { background: #f4f1ea; }
+.site-footer h3 { color: var(--text); }
+.site-footer a:hover { color: #0f766e; }
+.domain-info { background: #fbfaf6; border-color: var(--card-border); box-shadow: none; }
+.domain-row { border-bottom-color: #eae5d6; }
+.domain-label { color: var(--muted); }
+@media (max-width: 640px) {
+  .main-nav { background: #ffffff; }
+}
+
+.brand .shield img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.brand-accent { color: #0f766e; }
