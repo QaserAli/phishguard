@@ -121,6 +121,7 @@ function requestSiteSignals(tabId) {
 }
 
 function showAlert(tabId, rawUrl, result, settings) {
+  if (PhishGuard.isOwnHost(rawUrl) || result.source === 'whitelisted') return Promise.resolve(false);
   if (result.verdict === 'Safe' && !settings.showSafePopup) return Promise.resolve(false);
   if (result.verdict === 'Suspicious' && !settings.showSuspiciousPopup) return Promise.resolve(false);
   if (result.verdict !== 'Safe' && alertedThisSession.has(rawUrl)) return Promise.resolve(false);
@@ -148,6 +149,15 @@ function scanTab(tabId, rawUrl, opts) {
     return Promise.resolve(null);
   }
   var force = opts && opts.force;
+  if (PhishGuard.isOwnHost(rawUrl)) {
+    // Bypass any stale cached warning; own site is always Safe and
+    // must never popup/beep. Still set the SAFE badge.
+    return PhishGuard.analyzeUrl(rawUrl, opts).then(function (result) {
+      setCached(rawUrl, result);
+      setBadge(tabId, result.verdict);
+      return result;
+    });
+  }
   return getCached(rawUrl).then(function (cached) {
     if (cached && !force) {
       setBadge(tabId, cached.verdict);

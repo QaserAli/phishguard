@@ -31,6 +31,33 @@
   var DEFAULT_PHISHING_THRESHOLD = 0.75;
   var BACKEND_TIMEOUT_MS = 3000;
 
+  // PhishGuard's own hosts: exact hostname + HTTPS only. Never warn on
+  // our own website/backend. This deliberately does NOT whitelist all
+  // netlify.app / railway.app subdomains, and lookalikes such as
+  // phishguard-protect.netlify.app.evil.com do not match.
+  var OWN_HOSTS = [
+    'phishguard-protect.netlify.app',
+    'phishguard-production-59e06653.up.railway.app'
+  ];
+
+  function isOwnHost(rawUrl) {
+    var parsed = typeof rawUrl === 'string' ? parseUrl(rawUrl) : rawUrl;
+    return !!(parsed && parsed.protocol === 'https:' &&
+      OWN_HOSTS.indexOf((parsed.hostname || '').toLowerCase()) !== -1);
+  }
+
+  function ownHostResult(rawUrl, scannedAt) {
+    return {
+      url: rawUrl, verdict: 'Safe', probability: 0,
+      indicators: ['PhishGuard\'s own website — whitelisted, no warning.'],
+      decision_source: 'own_domain_whitelist',
+      model_version: 'own-host whitelist',
+      source: 'whitelisted', backendAvailable: null,
+      authStatus: 'whitelisted', authRequired: false,
+      scannedAt: scannedAt || new Date().toISOString()
+    };
+  }
+
   // Exact-match trusted domains. Only the registrable domain itself, or
   // www./mail. etc subdomains of it, count. google.com.evil.com does NOT
   // count — its registrable domain is evil.com.
@@ -209,6 +236,15 @@
       };
     }
 
+    if (isOwnHost(parsed)) {
+      return {
+        probability: 0,
+        indicators: ['PhishGuard\'s own website — whitelisted, no warning.'],
+        features: { host: (parsed.hostname || '').toLowerCase(), https: true },
+        decision_source: 'own_domain_whitelist'
+      };
+    }
+
     var host = (parsed.hostname || '').toLowerCase();
     var pathAndQuery = (parsed.pathname || '') + (parsed.search || '');
     var registrable = getRegistrableDomain(host);
@@ -333,7 +369,7 @@
    * returned unchanged — a login form on google.com is legitimate. */
   function combineUrlAndSite(urlResult, siteSignals, thresholds) {
     if (!urlResult) return urlResult;
-    if (urlResult.source === 'trusted' || urlResult.decision_source === 'trusted_domain_rule') {
+    if (urlResult.source === 'trusted' || urlResult.source === 'whitelisted' || urlResult.decision_source === 'trusted_domain_rule' || urlResult.decision_source === 'own_domain_whitelist') {
       return urlResult;
     }
     var site = scoreSiteSignals(siteSignals);
@@ -624,6 +660,10 @@
       var host = parsed ? (parsed.hostname || '').toLowerCase() : '';
       var scannedAt = new Date().toISOString();
 
+      if (parsed && isOwnHost(parsed)) {
+        return ownHostResult(rawUrl, scannedAt);
+      }
+
       if (parsed && isTrustedHost(host)) {
         return {
           url: rawUrl, verdict: 'Safe', probability: 0.02,
@@ -675,6 +715,8 @@
     DEFAULT_SAFE_THRESHOLD: DEFAULT_SAFE_THRESHOLD,
     DEFAULT_PHISHING_THRESHOLD: DEFAULT_PHISHING_THRESHOLD,
     TRUSTED_DOMAINS: TRUSTED_DOMAINS,
+    OWN_HOSTS: OWN_HOSTS,
+    isOwnHost: isOwnHost,
     BRANDS: BRANDS,
     verdictForProbability: verdictForProbability,
     localHeuristic: localHeuristic,
