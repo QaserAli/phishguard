@@ -23,7 +23,7 @@
 (function (global) {
   'use strict';
 
-  var DEFAULT_API_URL = 'http://127.0.0.1:8000/predict';
+  var DEFAULT_API_URL = 'https://phishguard-production-59e06653.up.railway.app/predict';
   var DEFAULT_SAFE_THRESHOLD = 0.35;
   var DEFAULT_PHISHING_THRESHOLD = 0.75;
   var BACKEND_TIMEOUT_MS = 3000;
