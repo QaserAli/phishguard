@@ -63,6 +63,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, HttpUrl
 
 from detector import PhishGuardDetector, SAFE_THRESHOLD, PHISHING_THRESHOLD
+from domain_info import get_domain_info
 from db import DB_PATH, count_users, get_connection, init_db
 from auth import (
     PLANS,
@@ -128,6 +129,10 @@ class LoginRequest(BaseModel):
 
 class PlanRequest(BaseModel):
     plan: str
+
+
+class DomainInfoRequest(BaseModel):
+    url: str
 
 
 # ---------- helpers ----------
@@ -410,3 +415,29 @@ def predict_url(request: Request, body: URLRequest):
         "resets_on": next_reset_date(),
     }
     return result
+
+
+# ---------- domain information (token required, NOT counted) ----------
+
+@app.post("/domain-info")
+def domain_info(request: Request, body: DomainInfoRequest):
+    """Public facts about the URL's domain (age, registrar, IP, SSL).
+
+    Same Bearer auth as /predict, but this lookup does NOT count
+    toward monthly usage and does not spend tokens. Lookup failures
+    return partial data with nulls, never a 500.
+    """
+    _get_user_from_token(request)
+    try:
+        return get_domain_info(body.url)
+    except Exception:
+        return {
+            "domain": None, "hostname": None, "is_ip_address": False,
+            "registered_at": None, "domain_age_days": None,
+            "domain_age_years": None, "domain_expires_at": None,
+            "registrar": None, "country": None, "nameservers": [],
+            "ip_addresses": [], "has_public_ip": False,
+            "ssl": {"has_ssl": None, "valid": None, "issuer": None,
+                    "expires_at": None, "days_left": None},
+            "signals": [], "note": "Domain information unavailable.",
+        }
