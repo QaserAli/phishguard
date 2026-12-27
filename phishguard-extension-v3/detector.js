@@ -600,7 +600,7 @@
           'Content-Type': 'application/json',
           'Authorization': 'Bearer ' + auth.token
         },
-        body: JSON.stringify({ url: rawUrl, use_token: false })
+        body: JSON.stringify({ url: rawUrl, use_token: false, source: 'extension' })
       }, timeoutMs || BACKEND_TIMEOUT_MS).then(function (response) {
         return readJson(response).catch(function (err) {
           if (err && err.status === 401) {
