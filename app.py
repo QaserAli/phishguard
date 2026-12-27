@@ -8,6 +8,10 @@ success). Complimentary claim: 10 tokens once per 7 days/account.
 No real payment yet. Recovery code issued at signup (hashed at
 rest) resets password without email. Logout revokes the session.
 Rate limits are in-memory per IP/account (single instance).
+Admin overview (GET /admin/overview) requires a Bearer login whose
+email is listed in the ADMIN_EMAILS env var (comma-separated); if the
+var is unset/empty nobody is admin. Successful scans log only the
+registrable domain, verdict, score, source and time (never full URL).
 Run: uvicorn app:app --host 0.0.0.0 --port $PORT
 """
 
@@ -17,13 +21,14 @@ import time as _time
 from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from urllib.parse import urlparse
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, HttpUrl
 
 from detector import PhishGuardDetector, SAFE_THRESHOLD, PHISHING_THRESHOLD
-from domain_info import get_domain_info
+from domain_info import get_domain_info, registrable_domain
 from captcha import create_captcha, verify_captcha
 from db import count_users, get_connection, init_db
 from auth import (
@@ -81,6 +86,7 @@ RATE_LIMITS = {  # name: (max, window_seconds) per IP unless noted
     "captcha": (30, 60), "login": (10, 300), "signup": (5, 3600),
     "predict": (60, 60), "domain_info": (30, 60),
     "token_claim": (5, 3600), "reset": (5, 3600), "recovery_code": (5, 3600),
+    "admin": (60, 60),
 }
 _rate_hits: dict[str, deque] = defaultdict(deque)
 
@@ -105,6 +111,9 @@ class URLRequest(BaseModel):
     # skip the 429 limit gate and do NOT increment monthly usage.
     # A login (Bearer) token is still required. Default False = v3 behaviour.
     use_token: bool = False
+    # Where the scan came from, for the admin activity log.
+    # Sanitized server-side to "website" or "extension".
+    source: str = "website"
 
 
 class SignupRequest(BaseModel):
@@ -221,6 +230,57 @@ def _get_user_from_token(request: Request) -> dict:
         conn.close()
 
 
+
+SCAN_SOURCES = {"website", "extension"}
+
+
+def _admin_emails() -> set:
+    raw = os.environ.get("ADMIN_EMAILS", "")
+    return {e.strip().lower() for e in raw.split(",") if e.strip()}
+
+
+def _require_admin(request: Request) -> dict:
+    """Bearer login + email in ADMIN_EMAILS, else 401/403.
+
+    Secure default: if ADMIN_EMAILS is unset/empty, everyone gets 403.
+    No admin email is ever hardcoded.
+    """
+    user = _get_user_from_token(request)
+    admins = _admin_emails()
+    if not admins or str(user.get("email", "")).strip().lower() not in admins:
+        raise HTTPException(status_code=403, detail="Admin access required.")
+    return user
+
+
+def _scan_domain(url: str) -> str:
+    """Registrable domain only — never path/query/userinfo/port."""
+    host = (urlparse(url).hostname or "").strip().lower().rstrip(".")
+    return registrable_domain(host) if host else ""
+
+
+def _log_scan(user_id: int, url: str, result: dict, source: str) -> None:
+    domain = _scan_domain(url)
+    if not domain:
+        return
+    score = result.get("phishing_probability", result.get("probability", 0))
+    try:
+        score = float(score)
+    except (TypeError, ValueError):
+        score = 0.0
+    conn = get_connection()
+    try:
+        conn.execute(
+            "INSERT INTO scan_logs (user_id, domain, verdict, score, source, created_at)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (user_id, domain, str(result.get("verdict", "Unknown")), score,
+             source if source in SCAN_SOURCES else "website",
+             datetime.now(timezone.utc).isoformat()),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
 # ---------- public endpoints ----------
 
 @app.get("/")
@@ -252,6 +312,7 @@ def home():
             "POST /auth/reset-password", "POST /tokens/claim",
             "POST /predict (Bearer required; use_token deducts 1 token)",
             "POST /domain-info (Bearer required)",
+            "GET /admin/overview (Bearer + ADMIN_EMAILS required)",
         ],
     }
 
@@ -335,6 +396,13 @@ def login(http_request: Request, request: LoginRequest):
         conn.close()
     if user is None or not verify_password(request.password, user["password_hash"]):
         raise HTTPException(status_code=401, detail="Wrong email or password.")
+    conn = get_connection()
+    try:
+        conn.execute("UPDATE users SET last_login_at = ? WHERE id = ?",
+                     (datetime.now(timezone.utc).isoformat(), int(user["id"])))
+        conn.commit()
+    finally:
+        conn.close()
     token = _create_session(int(user["id"]))
     return {
         "status": "ok",
@@ -486,6 +554,7 @@ def predict_url(request: Request, body: URLRequest):
             ),
         )
     url = str(body.url)
+    source = body.source if body.source in SCAN_SOURCES else "website"
     try:
         result = detector.predict(url)
     except ValueError as exc:
@@ -517,6 +586,7 @@ def predict_url(request: Request, body: URLRequest):
             used_after = used + 1
         finally:
             conn.close()
+    _log_scan(int(user["id"]), url, result, source)
     result["paid_with_token"] = bool(body.use_token)
     result["token_balance"] = token_balance
     result["usage"] = {
@@ -557,3 +627,72 @@ def domain_info(request: Request, body: DomainInfoRequest):
                     "expires_at": None, "days_left": None},
             "signals": [], "note": "Domain information unavailable.",
         }
+
+
+# ---------- admin overview (Bearer + ADMIN_EMAILS) ----------
+
+@app.get("/admin/overview")
+def admin_overview(request: Request):
+    """Who signed up, who logged in, who scanned what (domain only).
+
+    Admin-only: Bearer login whose email is in ADMIN_EMAILS.
+    Returns no password hashes, recovery hashes or session tokens.
+    """
+    _rate_limit(request, "admin")
+    _require_admin(request)
+    month = current_month()
+    conn = get_connection()
+    try:
+        totals = {
+            "users": int(conn.execute("SELECT COUNT(*) AS n FROM users").fetchone()["n"]),
+            "scans_this_month": int(conn.execute(
+                "SELECT COUNT(*) AS n FROM scan_logs WHERE substr(created_at, 1, 7) = ?",
+                (month,)).fetchone()["n"]),
+            "scans_total": int(conn.execute(
+                "SELECT COUNT(*) AS n FROM scan_logs").fetchone()["n"]),
+        }
+        user_rows = conn.execute(
+            """
+            SELECT u.id, u.email, u.plan, u.token_balance, u.is_early_bird,
+                   u.created_at, u.last_login_at,
+                   (SELECT COUNT(*) FROM scan_logs slm
+                     WHERE slm.user_id = u.id
+                       AND substr(slm.created_at, 1, 7) = ?)
+                       AS scans_this_month,
+                   (SELECT COUNT(*) FROM scan_logs sl WHERE sl.user_id = u.id)
+                       AS scans_total
+            FROM users u
+            ORDER BY u.id ASC
+            """, (month,)).fetchall()
+        activity_rows = conn.execute(
+            """
+            SELECT u.email, sl.domain, sl.verdict, sl.score, sl.source,
+                   sl.created_at
+            FROM scan_logs sl JOIN users u ON u.id = sl.user_id
+            ORDER BY sl.id DESC LIMIT 100
+            """).fetchall()
+    finally:
+        conn.close()
+    return {
+        "status": "ok",
+        "month": month,
+        "totals": totals,
+        "users": [
+            {
+                "id": r["id"], "email": r["email"], "plan": r["plan"],
+                "token_balance": int(r["token_balance"] or 0),
+                "is_early_bird": bool(r["is_early_bird"]),
+                "created_at": r["created_at"],
+                "last_login_at": r["last_login_at"],
+                "scans_this_month": int(r["scans_this_month"] or 0),
+                "scans_total": int(r["scans_total"] or 0),
+            } for r in user_rows
+        ],
+        "recent_activity": [
+            {
+                "email": r["email"], "domain": r["domain"],
+                "verdict": r["verdict"], "score": float(r["score"]),
+                "source": r["source"], "created_at": r["created_at"],
+            } for r in activity_rows
+        ],
+    }

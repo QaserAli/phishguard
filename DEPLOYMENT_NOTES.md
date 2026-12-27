@@ -40,3 +40,11 @@ Existing login sessions stay valid until expiry or logout.
 ## Env vars
 - `USERS_DB_PATH` — DB location (Railway: /data/users.db).
 - `PHISHGUARD_ENABLE_DOCS=1` — re-enable /docs (off by default).
+- `ADMIN_EMAILS` — **required for the admin dashboard**: comma-separated
+  email(s) allowed to open `GET /admin/overview` (the website Admin page),
+  e.g. `ADMIN_EMAILS=you@example.com`. Set it on the Railway service
+  (Variables) to the email you signed up with on PhishGuard. If it is
+  unset/empty, nobody can access the admin overview (403 for everyone) —
+  there is no hardcoded admin. The admin page shows users, last login,
+  scan counts and recent activity (checked domain, verdict, score,
+  source, time; full URL path/query is never stored in the scan log).

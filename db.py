@@ -5,6 +5,8 @@ Tables:
              signup_order, is_early_bird
     sessions token (primary key), user_id, expires_at
     usage    user_id, month (YYYY-MM), count  (one row per user per month)
+    scan_logs id, user_id, domain (registrable domain only — never the
+             full URL/path/query), verdict, score, source, created_at
 
 No external database is needed. users.db is created on first run
 in the same folder as this file. It is NOT shipped with real users:
@@ -54,6 +56,15 @@ def init_db():
                 count INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY (user_id, month)
             );
+            CREATE TABLE IF NOT EXISTS scan_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL REFERENCES users(id),
+                domain TEXT NOT NULL,
+                verdict TEXT NOT NULL,
+                score REAL NOT NULL,
+                source TEXT NOT NULL DEFAULT 'website',
+                created_at TEXT NOT NULL
+            );
             """
         )
         # Backward-compatible migrations for live DBs.
@@ -64,6 +75,8 @@ def init_db():
             conn.execute("ALTER TABLE users ADD COLUMN recovery_code_hash TEXT")
         if "last_token_claim_at" not in cols:
             conn.execute("ALTER TABLE users ADD COLUMN last_token_claim_at TEXT")
+        if "last_login_at" not in cols:
+            conn.execute("ALTER TABLE users ADD COLUMN last_login_at TEXT")
         conn.commit()
     finally:
         conn.close()
