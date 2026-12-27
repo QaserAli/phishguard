@@ -12,7 +12,7 @@ Early Bird — first 100 registered users get DOUBLE their limit:
 plus an Early Bird badge. signup_order is assigned in registration
 order (1 = first user ever), is_early_bird = signup_order <= 100.
 
-Password hashing: hashlib.pbkdf2_hmac, SHA-256, 200,000 iterations,
+Password hashing: hashlib.pbkdf2_hmac, SHA-256, 600,000 iterations (older 200,000 hashes still verify),
 16-byte random salt per user. Stored as "pbkdf2_sha256$<iter>$<salt_hex>$<hash_hex>".
 No plain passwords are ever stored. No new dependency is needed —
 this is Python stdlib only, so requirements.txt does not change.
@@ -28,6 +28,7 @@ must come from that env var.
 import hashlib
 import hmac
 import os
+import re
 import secrets
 from datetime import datetime, timedelta, timezone
 
@@ -35,9 +36,9 @@ PLANS = {"free": 5, "pro": 100, "premium": 1000}
 EARLY_BIRD_LIMIT = 100
 TOKEN_TTL_DAYS = 7
 
-# pbkdf2 parameters — 200,000 iterations is deliberately slow for
+# pbkdf2 parameters — 600,000 iterations (older 200,000 hashes still verify) is deliberately slow for
 # an attacker, fast enough (well under a second) for one login.
-_PBKDF2_ITERATIONS = 200_000
+_PBKDF2_ITERATIONS = 600_000  # OWASP 2023+ for PBKDF2-HMAC-SHA256; old hashes verify via encoded count
 
 
 def monthly_limit(plan: str, is_early_bird: bool) -> int:
@@ -87,3 +88,25 @@ def next_reset_date() -> str:
     if now.month == 12:
         return f"{now.year + 1}-01-01"
     return f"{now.year}-{now.month + 1:02d}-01"
+
+
+PLAN_TOKEN_COSTS = {"free": 0, "pro": 20, "premium": 50}
+PLAN_RANK = {"free": 0, "pro": 1, "premium": 2}
+WELCOME_TOKENS = 5
+TOKEN_CLAIM_AMOUNT = 10
+TOKEN_CLAIM_COOLDOWN_DAYS = 7
+
+_RECOVERY_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no I/L/O/0/1
+
+def new_recovery_code() -> str:
+    raw = "".join(secrets.choice(_RECOVERY_ALPHABET) for _ in range(16))
+    return "-".join(raw[i:i+4] for i in range(0, 16, 4))
+
+def hash_recovery_code(code: str, user_id: int) -> str:
+    norm = re.sub(r"[^A-Z0-9]", "", (code or "").upper())
+    return hashlib.sha256(f"phishguard-recovery:{user_id}:{norm}".encode()).hexdigest()
+
+def verify_recovery_code(code: str, user_id: int, stored: str | None) -> bool:
+    if not stored:
+        return False
+    return hmac.compare_digest(hash_recovery_code(code, user_id), stored)

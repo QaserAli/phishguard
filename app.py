@@ -1,61 +1,21 @@
-"""PhishGuard backend v3.1 — FastAPI app with accounts + Tokens.
+"""PhishGuard backend — FastAPI app with accounts, tokens, recovery.
 
-v3.1 = Backend v3 (same ExtraTrees model, same /predict verdict
-contract, same accounts and monthly subscription limits) + Tokens
-that actually buy extra scans past the monthly limit.
-
-NEW in v3.1 — POST /predict accepts {"url": ..., "use_token": true}:
-a login token is still REQUIRED (401 without/invalid token, as in
-v3). When use_token is true, the monthly-limit 429 gate is SKIPPED,
-the model runs, monthly usage is NOT incremented, and the response
-carries usage unchanged plus "paid_with_token": true. The website
-spends 1 token locally (localStorage) only after a successful
-token check. When use_token is false/absent, behaviour is exactly
-v3: 429 at the limit, successful predictions count toward the
-monthly limit. 503 (model not loaded) and 422 (bad URL) are
-unchanged. Tokens are a website-side demo balance (localStorage);
-the backend does NOT store token balances server-side — it trusts
-the website to spend 1 token per token check. No real payment.
-
-Plans (per month): Free 5, Pro 100, Premium 1000.
-Early Bird: the first 100 registered users get DOUBLE their limit
-(Free 10, Pro 200, Premium 2000) + an Early Bird badge.
-
-Endpoints:
-    GET  /              service info (public)
-    GET  /health        status + model_loaded + model_version (public)
-    POST /auth/signup   {email, password, plan?} -> token + user
-    POST /auth/login    {email, password} -> token + user
-    GET  /auth/me       Bearer token -> user + plan + usage
-    POST /auth/plan     Bearer token, {plan} -> change plan (demo, no payment)
-    POST /predict       Bearer token REQUIRED, {url, use_token?} -> verdict + usage
-
-/predict requires a token: missing/invalid token -> 401, and the
-model is NOT run. Monthly count >= limit -> 429
-("Monthly limit reached for your plan — upgrade to continue"),
-and the model is NOT run and the call is NOT counted — UNLESS
-use_token is true (see above): then the 429 gate is skipped and
-the check is not counted. Otherwise the model runs, the count is
-incremented, and the response carries usage: {used, limit,
-remaining, plan} plus "paid_with_token".
-
-IMPORTANT — extension: Extension v3.1 sends its login token and
-use_token=false by default, so its monthly counting is unchanged
-against Backend v3.1. Extension v3 (no token) still gets 401.
-Backend v3 stays untouched for extension use.
-
-Passwords: pbkdf2_hmac SHA-256, 200,000 iterations, per-user salt
-(see auth.py). Tokens: opaque random tokens in SQLite sessions,
-7-day expiry. No real payment is included — POST /auth/plan is a
-demo switch; payment (Stripe etc.) is future work.
-
-Usage resets on the 1st of every month (UTC, month = YYYY-MM).
-
-Run:  uvicorn app:app --host 127.0.0.1 --port 8000
+Plans Free 5 / Pro 100 / Premium 1000 checks/month (first 100 users
+double). Signup always starts Free with 5 welcome tokens. Upgrades
+cost tokens server-side (Pro 20, Premium 50, Pro->Premium 30);
+1 token = 1 extra scan via use_token (deducted server-side only on
+success). Complimentary claim: 10 tokens once per 7 days/account.
+No real payment yet. Recovery code issued at signup (hashed at
+rest) resets password without email. Logout revokes the session.
+Rate limits are in-memory per IP/account (single instance).
+Run: uvicorn app:app --host 0.0.0.0 --port $PORT
 """
 
+import os
 import re
-from datetime import datetime, timezone
+import time as _time
+from collections import defaultdict, deque
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -65,9 +25,17 @@ from pydantic import BaseModel, HttpUrl
 from detector import PhishGuardDetector, SAFE_THRESHOLD, PHISHING_THRESHOLD
 from domain_info import get_domain_info
 from captcha import create_captcha, verify_captcha
-from db import DB_PATH, count_users, get_connection, init_db
+from db import count_users, get_connection, init_db
 from auth import (
+    PLAN_RANK,
+    PLAN_TOKEN_COSTS,
     PLANS,
+    TOKEN_CLAIM_AMOUNT,
+    TOKEN_CLAIM_COOLDOWN_DAYS,
+    WELCOME_TOKENS,
+    hash_recovery_code,
+    new_recovery_code,
+    verify_recovery_code,
     TOKEN_TTL_DAYS,
     current_month,
     hash_password,
@@ -84,17 +52,19 @@ MODEL_FILE = BASE_DIR / "models" / "phishing_model.joblib"
 app = FastAPI(
     title="PhishGuard API",
     description="Phishing URL detection with accounts — Safe / Suspicious / Phishing",
-    version="3.1.0",
+    version="3.2.0",
+    docs_url="/docs" if os.environ.get("PHISHGUARD_ENABLE_DOCS") == "1" else None,
+    redoc_url="/redoc" if os.environ.get("PHISHGUARD_ENABLE_DOCS") == "1" else None,
+    openapi_url="/openapi.json" if os.environ.get("PHISHGUARD_ENABLE_DOCS") == "1" else None,
 )
 
-# CORS: the website calls this API from file:// or 127.0.0.1:8001.
-# Local demo setting; restrict allow_origins when hosting publicly.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["https://phishguard-protect.netlify.app"],
+    allow_origin_regex=r"^(chrome-extension://[a-z]{32}|http://(localhost|127\.0\.0\.1)(:\d+)?)$",
     allow_credentials=False,
     allow_methods=["GET", "POST"],
-    allow_headers=["*"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 detector: PhishGuardDetector | None = None
@@ -105,6 +75,26 @@ except Exception as exc:  # model not trained yet — /health reports it
     load_error = str(exc)
 
 init_db()
+
+# In-memory rate limits: {key: deque[timestamps]}. Single-instance only.
+RATE_LIMITS = {  # name: (max, window_seconds) per IP unless noted
+    "captcha": (30, 60), "login": (10, 300), "signup": (5, 3600),
+    "predict": (60, 60), "domain_info": (30, 60),
+    "token_claim": (5, 3600), "reset": (5, 3600), "recovery_code": (5, 3600),
+}
+_rate_hits: dict[str, deque] = defaultdict(deque)
+
+def _rate_limit(request: Request, name: str, extra: str = "") -> None:
+    limit, window = RATE_LIMITS[name]
+    ip = request.client.host if request.client else "unknown"
+    key = f"{name}:{ip}:{extra}"
+    now = _time.time()
+    hits = _rate_hits[key]
+    while hits and now - hits[0] >= window:
+        hits.popleft()
+    if len(hits) >= limit:
+        raise HTTPException(status_code=429, detail="Too many requests — please wait and try again.")
+    hits.append(now)
 
 
 # ---------- request bodies ----------
@@ -140,6 +130,14 @@ class DomainInfoRequest(BaseModel):
     url: str
 
 
+class ResetPasswordRequest(BaseModel):
+    email: str
+    recovery_code: str
+    new_password: str
+    captcha_id: str = ""
+    captcha_answer: str = ""
+
+
 # ---------- helpers ----------
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -172,6 +170,7 @@ def _user_public(row) -> dict:
         "remaining_this_month": max(0, limit - used),
         "month": current_month(),
         "resets_on": next_reset_date(),
+        "token_balance": int(row["token_balance"]) if "token_balance" in row.keys() and row["token_balance"] is not None else WELCOME_TOKENS,
     }
 
 
@@ -229,7 +228,7 @@ def home():
     return {
         "message": "PhishGuard API is running",
         "status": "active",
-        "version": "3.1.0",
+        "version": "3.2.0",
         "verdict_tiers": {
             "safe_below": SAFE_THRESHOLD,
             "phishing_at_or_above": PHISHING_THRESHOLD,
@@ -248,8 +247,11 @@ def home():
             "POST /auth/signup",
             "POST /auth/login",
             "GET /auth/me",
-            "POST /auth/plan",
-            "POST /predict (Bearer token required) — {url, use_token?}; use_token=true skips the monthly limit and is not counted",
+            "POST /auth/plan (upgrade costs tokens)",
+            "POST /auth/logout", "POST /auth/recovery-code",
+            "POST /auth/reset-password", "POST /tokens/claim",
+            "POST /predict (Bearer required; use_token deducts 1 token)",
+            "POST /domain-info (Bearer required)",
         ],
     }
 
@@ -261,30 +263,14 @@ def health():
         "model_loaded": detector is not None,
         "model_version": detector.model_version if detector else None,
         "model_name": detector.model_name if detector else None,
-        "model_file": str(MODEL_FILE),
-        "load_error": load_error,
-        "accounts_db": str(DB_PATH),
-        "registered_users": count_users(),
     }
 
 
 # ---------- human verification (CAPTCHA) ----------
 
-import time as _time
-
-_captcha_hits: dict[str, list[float]] = {}
-CAPTCHA_RATE_LIMIT = 30  # per IP per minute
-
-
 @app.get("/captcha")
 def get_captcha(request: Request):
-    ip = request.client.host if request.client else "unknown"
-    now = _time.time()
-    hits = [h for h in _captcha_hits.get(ip, []) if now - h < 60]
-    if len(hits) >= CAPTCHA_RATE_LIMIT:
-        raise HTTPException(status_code=429, detail="Too many verification requests — wait a minute and try again.")
-    hits.append(now)
-    _captcha_hits[ip] = hits
+    _rate_limit(request, "captcha")
     return create_captcha()
 
 
@@ -299,14 +285,13 @@ def _require_captcha(captcha_id: str, captcha_answer: str) -> None:
 # ---------- auth endpoints ----------
 
 @app.post("/auth/signup")
-def signup(request: SignupRequest):
+def signup(http_request: Request, request: SignupRequest):
+    _rate_limit(http_request, "signup", request.email.strip().lower())
     _require_captcha(request.captcha_id, request.captcha_answer)
     email = request.email.strip().lower()
-    plan = request.plan.strip().lower()
-    if plan not in PLANS:
-        raise HTTPException(status_code=422, detail=f"Unknown plan '{plan}'. Choose free, pro or premium.")
-    if len(request.password) < 6:
-        raise HTTPException(status_code=422, detail="Password must be at least 6 characters.")
+    plan = "free"  # everyone starts Free; upgrade with tokens
+    if len(request.password) < 8:
+        raise HTTPException(status_code=422, detail="Password must be at least 8 characters.")
     if not EMAIL_RE.match(email):
         raise HTTPException(status_code=422, detail="Please enter a valid email address.")
     order = count_users() + 1
@@ -315,17 +300,14 @@ def signup(request: SignupRequest):
     try:
         try:
             cur = conn.execute(
-                "INSERT INTO users (email, password_hash, plan, created_at, signup_order, is_early_bird)"
-                " VALUES (?, ?, ?, ?, ?, ?)",
-                (
-                    email,
-                    hash_password(request.password),
-                    plan,
-                    datetime.now(timezone.utc).isoformat(),
-                    order,
-                    is_early,
-                ),
+                "INSERT INTO users (email, password_hash, plan, created_at, signup_order, is_early_bird, token_balance)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (email, hash_password(request.password), plan,
+                 datetime.now(timezone.utc).isoformat(), order, is_early, WELCOME_TOKENS),
             )
+            recovery_code = new_recovery_code()
+            conn.execute("UPDATE users SET recovery_code_hash = ? WHERE id = ?",
+                         (hash_recovery_code(recovery_code, cur.lastrowid), cur.lastrowid))
             conn.commit()
         except Exception:
             raise HTTPException(status_code=409, detail="That email is already registered. Log in instead.")
@@ -335,15 +317,15 @@ def signup(request: SignupRequest):
         conn.close()
     token = _create_session(user_id)
     return {
-        "status": "ok",
-        "token": token,
+        "status": "ok", "token": token,
         "token_expires_in_days": TOKEN_TTL_DAYS,
-        "user": _user_public(user),
+        "user": _user_public(user), "recovery_code": recovery_code,
     }
 
 
 @app.post("/auth/login")
-def login(request: LoginRequest):
+def login(http_request: Request, request: LoginRequest):
+    _rate_limit(http_request, "login", request.email.strip().lower())
     _require_captcha(request.captcha_id, request.captcha_answer)
     email = request.email.strip().lower()
     conn = get_connection()
@@ -374,25 +356,109 @@ def change_plan(request: Request, body: PlanRequest):
     plan = body.plan.strip().lower()
     if plan not in PLANS:
         raise HTTPException(status_code=422, detail=f"Unknown plan '{plan}'. Choose free, pro or premium.")
+    cost = max(0, PLAN_TOKEN_COSTS[plan] - PLAN_TOKEN_COSTS.get(user["plan"], 0)) if PLAN_RANK[plan] > PLAN_RANK.get(user["plan"], 0) else 0
     conn = get_connection()
     try:
-        conn.execute("UPDATE users SET plan = ? WHERE id = ?", (plan, user["id"]))
+        cur = conn.execute(
+            "UPDATE users SET plan = ?, token_balance = token_balance - ? WHERE id = ? AND token_balance >= ?",
+            (plan, cost, user["id"], cost))
+        if cur.rowcount == 0:
+            conn.rollback()
+            raise HTTPException(status_code=400, detail=f"Not enough tokens: upgrading to {plan} costs {cost} tokens. Claim complimentary tokens or use token scans instead.")
         conn.commit()
         updated = conn.execute("SELECT * FROM users WHERE id = ?", (user["id"],)).fetchone()
     finally:
         conn.close()
-    return {
-        "status": "ok",
-        "message": f"Plan changed to {plan} (demo switch — no payment was taken).",
-        "user": _user_public(updated),
-    }
+    return {"status": "ok",
+            "message": f"Plan changed to {plan}" + (f" ({cost} tokens deducted)." if cost else "."),
+            "tokens_spent": cost, "user": _user_public(updated)}
+
+
+@app.post("/auth/logout")
+def logout(request: Request):
+    user = _get_user_from_token(request)
+    token = request.headers.get("Authorization", "")[len("Bearer "):].strip()
+    conn = get_connection()
+    try:
+        conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
+        conn.commit()
+    finally:
+        conn.close()
+    return {"status": "ok", "message": "Logged out."}
+
+
+@app.post("/auth/recovery-code")
+def recovery_code(request: Request):
+    _rate_limit(request, "recovery_code")
+    user = _get_user_from_token(request)
+    code = new_recovery_code()
+    conn = get_connection()
+    try:
+        conn.execute("UPDATE users SET recovery_code_hash = ? WHERE id = ?",
+                     (hash_recovery_code(code, int(user["id"])), user["id"]))
+        conn.commit()
+    finally:
+        conn.close()
+    return {"status": "ok", "recovery_code": code}
+
+
+@app.post("/auth/reset-password")
+def reset_password(http_request: Request, body: ResetPasswordRequest):
+    _rate_limit(http_request, "reset", body.email.strip().lower())
+    _require_captcha(body.captcha_id, body.captcha_answer)
+    if len(body.new_password) < 8:
+        raise HTTPException(status_code=422, detail="Password must be at least 8 characters.")
+    email = body.email.strip().lower()
+    conn = get_connection()
+    try:
+        user = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+        if user is None or not verify_recovery_code(body.recovery_code, int(user["id"]), user["recovery_code_hash"]):
+            raise HTTPException(status_code=400, detail="Email or recovery code is incorrect.")
+        code = new_recovery_code()
+        conn.execute("UPDATE users SET password_hash = ?, recovery_code_hash = ? WHERE id = ?",
+                     (hash_password(body.new_password), hash_recovery_code(code, int(user["id"])), user["id"]))
+        conn.execute("DELETE FROM sessions WHERE user_id = ?", (user["id"],))
+        conn.commit()
+    finally:
+        conn.close()
+    return {"status": "ok", "message": "Password reset. Log in with your new password.",
+            "recovery_code": code}
+
+
+@app.post("/tokens/claim")
+def claim_tokens(request: Request):
+    _rate_limit(request, "token_claim")
+    user = _get_user_from_token(request)
+    now = datetime.now(timezone.utc)
+    last = user.get("last_token_claim_at")
+    if last:
+        last_dt = datetime.fromisoformat(last)
+        if last_dt.tzinfo is None:
+            last_dt = last_dt.replace(tzinfo=timezone.utc)
+        nxt = last_dt + timedelta(days=TOKEN_CLAIM_COOLDOWN_DAYS)
+        if now < nxt:
+            raise HTTPException(status_code=429, detail=f"Complimentary tokens already claimed. Next claim available {nxt.date().isoformat()}.")
+    conn = get_connection()
+    try:
+        conn.execute("UPDATE users SET token_balance = token_balance + ?, last_token_claim_at = ? WHERE id = ?",
+                     (TOKEN_CLAIM_AMOUNT, now.isoformat(), user["id"]))
+        conn.commit()
+        updated = conn.execute("SELECT * FROM users WHERE id = ?", (user["id"],)).fetchone()
+    finally:
+        conn.close()
+    return {"status": "ok", "claimed": TOKEN_CLAIM_AMOUNT,
+            "token_balance": int(updated["token_balance"]),
+            "next_claim_at": (now + timedelta(days=TOKEN_CLAIM_COOLDOWN_DAYS)).isoformat()}
 
 
 # ---------- prediction (token required, usage counted unless use_token) ----------
 
 @app.post("/predict")
 def predict_url(request: Request, body: URLRequest):
+    _rate_limit(request, "predict")
     user = _get_user_from_token(request)
+    if body.use_token and int(user.get("token_balance") or 0) < 1:
+        raise HTTPException(status_code=400, detail="No tokens left. Claim complimentary tokens on the Tokens page.")
     is_early = bool(user["is_early_bird"])
     limit = monthly_limit(user["plan"], is_early)
     used = _usage_count(int(user["id"]))
@@ -426,8 +492,19 @@ def predict_url(request: Request, body: URLRequest):
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     # Count the check only after a successful prediction — and
     # NOT at all for a token check (paid with a Token instead).
+    token_balance = int(user.get("token_balance") or 0)
     if body.use_token:
         used_after = used
+        conn = get_connection()
+        try:
+            cur = conn.execute("UPDATE users SET token_balance = token_balance - 1 WHERE id = ? AND token_balance >= 1", (int(user["id"]),))
+            if cur.rowcount == 0:
+                conn.rollback()
+                raise HTTPException(status_code=400, detail="No tokens left. Claim complimentary tokens on the Tokens page.")
+            conn.commit()
+            token_balance -= 1
+        finally:
+            conn.close()
     else:
         conn = get_connection()
         try:
@@ -441,6 +518,7 @@ def predict_url(request: Request, body: URLRequest):
         finally:
             conn.close()
     result["paid_with_token"] = bool(body.use_token)
+    result["token_balance"] = token_balance
     result["usage"] = {
         "plan": user["plan"],
         "is_early_bird": is_early,
@@ -449,6 +527,7 @@ def predict_url(request: Request, body: URLRequest):
         "remaining": max(0, limit - used_after),
         "month": current_month(),
         "resets_on": next_reset_date(),
+        "token_balance": token_balance,
     }
     return result
 
@@ -463,6 +542,7 @@ def domain_info(request: Request, body: DomainInfoRequest):
     toward monthly usage and does not spend tokens. Lookup failures
     return partial data with nulls, never a 500.
     """
+    _rate_limit(request, "domain_info")
     _get_user_from_token(request)
     try:
         return get_domain_info(body.url)

@@ -165,6 +165,19 @@ def check_lookalike(hostname: str, url: str):
     return 0.0, None
 
 
+RESERVED_DOMAINS = {"example.com", "example.org", "example.net", "example.edu"}
+RESERVED_TLDS = {"example", "test", "invalid", "localhost"}
+
+def is_reserved_host(url: str) -> bool:
+    """RFC 2606/6761 reserved names can never be real phishing sites."""
+    try:
+        host = (urlparse(str(url)).hostname or "").lower().rstrip(".")
+    except Exception:
+        return False
+    if host in RESERVED_DOMAINS or host == "localhost":
+        return True
+    return host.rsplit(".", 1)[-1] in RESERVED_TLDS if "." in host else False
+
 def is_trusted_host(url: str) -> bool:
     """True only if the URL's registrable domain is a trusted domain."""
     try:
@@ -244,6 +257,16 @@ class PhishGuardDetector:
         extension already reads.
         """
         url = str(url).strip()
+        if is_reserved_host(url):
+            return {
+                "url": url, "verdict": "Safe", "prediction": "Legitimate",
+                "probability": 0.0, "phishing_probability": 0.0,
+                "model_probability": 0.0, "model_phishing_probability": 0.0,
+                "model_prediction": "Legitimate",
+                "indicators": ["Reserved documentation domain (RFC 2606) — it cannot be a real phishing site"],
+                "decision_source": "reserved_domain_rule",
+                "model_version": self.model_version, "status": "ok",
+            }
         if is_trusted_host(url):
             # Trusted override: exact registrable domain only.
             feats = extract_url_features(url)

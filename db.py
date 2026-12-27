@@ -56,6 +56,14 @@ def init_db():
             );
             """
         )
+        # Backward-compatible migrations for live DBs.
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(users)")}
+        if "token_balance" not in cols:
+            conn.execute("ALTER TABLE users ADD COLUMN token_balance INTEGER NOT NULL DEFAULT 5")
+        if "recovery_code_hash" not in cols:
+            conn.execute("ALTER TABLE users ADD COLUMN recovery_code_hash TEXT")
+        if "last_token_claim_at" not in cols:
+            conn.execute("ALTER TABLE users ADD COLUMN last_token_claim_at TEXT")
         conn.commit()
     finally:
         conn.close()
