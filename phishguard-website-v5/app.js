@@ -469,7 +469,7 @@ document.addEventListener('DOMContentLoaded',function(){
     var verdictBadge=function(v){var css=v==='Phishing'?'phishing':v==='Suspicious'?'suspicious':'safe';return '<span class="badge badge-'+css+' admin-badge">'+escapeHtml(v||'—')+'</span>';};
     var adminToken=getToken();
     if(!adminToken){
-      showAdminError('<strong>Log in first.</strong> Admin dashboard dekhne ke liye pehle <a href="login.html">log in</a> karo.');
+      showAdminError('<strong>Log in first.</strong> Please <a href="login.html">log in</a> to view the admin dashboard.');
     }else{
       fetchAdminOverview(adminToken).then(function(data){
         if(adminLoading)adminLoading.hidden=true;
@@ -486,7 +486,7 @@ document.addEventListener('DOMContentLoaded',function(){
           var users=data.users||[];
           usersBody.innerHTML=users.length?users.map(function(u){
             return '<tr><td>'+escapeHtml(u.email)+'</td><td>'+escapeHtml(planName(u.plan))+(u.is_early_bird?' (Early Bird)':'')+'</td><td>'+escapeHtml(u.token_balance)+'</td><td>'+escapeHtml(u.scans_this_month)+'</td><td>'+escapeHtml(u.scans_total)+'</td><td>'+escapeHtml(fmtDate(u.last_login_at))+'</td><td>'+escapeHtml(fmtDate(u.created_at))+'</td></tr>';
-          }).join(''):'<tr><td colspan="7" class="muted">Abhi koi user nahi hai.</td></tr>';
+          }).join(''):'<tr><td colspan="7" class="muted">No users yet.</td></tr>';
         }
         var actBody=$('admin-activity-body');
         if(actBody){
@@ -494,12 +494,12 @@ document.addEventListener('DOMContentLoaded',function(){
           actBody.innerHTML=acts.length?acts.map(function(a){
             var pct=(typeof a.score==='number')?Math.round(a.score*100)+'%':'—';
             return '<tr><td>'+escapeHtml(a.email)+'</td><td>'+escapeHtml(a.domain)+'</td><td>'+verdictBadge(a.verdict)+'</td><td>'+escapeHtml(pct)+'</td><td>'+escapeHtml(a.source)+'</td><td>'+escapeHtml(fmtDate(a.created_at))+'</td></tr>';
-          }).join(''):'<tr><td colspan="6" class="muted">Abhi koi scan activity nahi hai.</td></tr>';
+          }).join(''):'<tr><td colspan="6" class="muted">No scan activity yet.</td></tr>';
         }
       }).catch(function(e){
-        if(e&&e.status===403)showAdminError('<strong>admin access nahi hai.</strong> Ye dashboard sirf admin account ke liye hai. Agar tum admin ho to usi email se log in karo jo server par admin set hai.');
-        else if(e&&e.status===401)showAdminError('<strong>Log in again.</strong> Session khatam ho gaya hai — <a href="login.html">dobara log in</a> karo.');
-        else showAdminError('<strong>Admin data load nahi ho saka.</strong> '+escapeHtml((e&&e.message)||'Backend se rabta nahi ho saka.')+' Thodi dair baad dobara try karo.');
+        if(e&&e.status===403)showAdminError('<strong>No admin access.</strong> This dashboard is available to the admin account only. If you are the admin, log in with the email configured as admin on the server.');
+        else if(e&&e.status===401)showAdminError('<strong>Log in again.</strong> Your session has ended — please <a href="login.html">log in again</a>.');
+        else showAdminError('<strong>Could not load admin data.</strong> '+escapeHtml((e&&e.message)||'Could not reach the backend.')+' Please try again shortly.');
       });
     }
   }

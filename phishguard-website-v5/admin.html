@@ -29,11 +29,11 @@
   <main class="wrap dashboard">
     <div class="page-head">
       <h1>Admin dashboard</h1>
-      <p>Kaun sign up hua, kis ne login kiya aur kis ne kya check kiya — sirf admin ke liye. Activity mein sirf domain dikhta hai, poora URL nahi.</p>
+      <p>See who signed up, who logged in, and what was checked — visible to the admin only. Activity shows the checked domain only, never the full URL.</p>
     </div>
 
     <section class="card" aria-label="Admin overview">
-      <p id="admin-loading" class="muted">Admin data load ho raha hai…</p>
+      <p id="admin-loading" class="muted">Loading admin data…</p>
       <div id="admin-error" class="error-box" hidden></div>
       <div id="admin-content" hidden>
         <div class="grid-4">
@@ -52,7 +52,7 @@
         </div>
 
         <h2>Recent scan activity</h2>
-        <p class="muted small">Latest 100 scans — sirf checked domain, verdict, score, source aur time. Full URL path/query save nahi hota.</p>
+        <p class="muted small">Latest 100 scans — checked domain, verdict, score, source and time only. Full URL paths and queries are never stored.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Email</th><th>Domain</th><th>Verdict</th><th>Score</th><th>Source</th><th>When</th></tr></thead>
